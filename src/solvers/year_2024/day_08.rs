@@ -52,8 +52,8 @@ impl Grid {
             .flat_map(|locations| locations
                 .into_iter()
                 .map(|antenna| antenna.position)
-                .tuple_combinations()
-                .flat_map(|(a, b)| antinode_producer(a, b))
+                .array_combinations()
+                .flat_map(|[a, b]| antinode_producer(a, b))
             )
             .filter(|&point| self.area.contains(point))
             .unique()

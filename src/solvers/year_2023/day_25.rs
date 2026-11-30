@@ -7,7 +7,7 @@ use yuki::tuples::fst;
 use crate::SolverResult;
 use itertools::Itertools;
 use nom::{character::complete::{alpha1, char}, sequence::separated_pair, bytes::complete::tag, multi::separated_list1};
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{RngExt, SeedableRng, rngs::StdRng};
 
 fn parse_component(input: &str) -> Result<(&str, Vec<&str>), ParseError> {
     separated_pair(

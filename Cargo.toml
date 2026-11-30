@@ -18,7 +18,7 @@ bitvec = "1.0.1"
 derive_more = { version = "2.0.1", features = ["not", "add", "add_assign", "mul", "mul_assign", "display"] }
 hex = { version = "0.4.3", features = ["serde"] }
 indexmap = "2.1.0"
-itertools = "0.14.0"
+itertools = "0.15.0"
 jikan = { git = "https://github.com/newo-2001/jikan" }
 maplit = "1.0.2"
 mathru = "0.16.2"
@@ -29,7 +29,7 @@ num = "0.4.3"
 paste = "1.0.14"
 petgraph = "0.8.3"
 priority-queue = "2.7.0"
-rand = "0.9.2"
+rand = "0.10.4"
 rayon = "1.7.0"
 recursive = "0.1.1"
 serde_json = "1.0.96"

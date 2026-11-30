@@ -205,8 +205,8 @@ fn min_moves_to_top(initial: Configuration) -> Result<usize, NoSolution> {
 
             let current_floor = &state.floors[state.current_floor];
             let inventories = current_floor.iter_items()
-                .tuple_combinations()
-                .map(Inventory::Double)
+                .array_combinations()
+                .map(|arr| Inventory::Double(arr.into()))
                 .chain(current_floor.iter_items().map(Inventory::Single));
 
             let branches = inventories.flat_map(|inventory| [

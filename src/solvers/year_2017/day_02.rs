@@ -24,8 +24,8 @@ fn divisors<I>(row: I) -> Option<u32>
           I::IntoIter: Clone
 {
     row.into_iter()
-        .tuple_combinations()
-        .find_map(|(a, b)| a
+        .array_combinations()
+        .find_map(|[a, b]| a
             .is_multiple_of(b)
             .then_some(a / b)
             .or_else(|| b.is_multiple_of(a).then_some(b / a))

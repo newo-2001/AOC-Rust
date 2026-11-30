@@ -48,8 +48,8 @@ fn create_edges<'a, I>(junction_boxes: I) -> impl Iterator<Item=(usize, usize)> 
         .into_iter()
         .copied()
         .enumerate()
-        .tuple_combinations()
-        .map(|((a_idx, a), (b_idx, b))| (a_idx, b_idx, a.distance(b)))
+        .array_combinations()
+        .map(|[(a_idx, a), (b_idx, b)]| (a_idx, b_idx, a.distance(b)))
         .sorted_unstable_by(|(_, _, a_dist), (_, _, b_dist)| a_dist.total_cmp(b_dist))
         .map(|(a_idx, b_idx, _)| (a_idx, b_idx))
 }

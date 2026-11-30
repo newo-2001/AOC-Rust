@@ -12,8 +12,8 @@ pub fn solve_part_1(input: &str) -> SolverResult {
 
     let max_size = tiles
         .into_iter()
-        .tuple_combinations()
-        .map(|(a, b)| Rect::new(a, b).surface_area::<u64>())
+        .array_combinations()
+        .map(|[a, b]| Rect::new(a, b).surface_area::<u64>())
         .max()
         .ok_or(NoInput)?;
 
@@ -122,8 +122,8 @@ pub fn solve_part_2(input: &str) -> SolverResult {
 
     let max_contained_rect = corners
         .into_iter()
-        .tuple_combinations()
-        .filter_map(|(a, b)| {
+        .array_combinations()
+        .filter_map(|[a, b]| {
             let rect= Rect::new(space.compress(a), space.compress(b));
             
             rect

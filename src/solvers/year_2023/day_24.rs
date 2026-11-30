@@ -45,8 +45,8 @@ pub fn solve_part_1(input: &str) -> SolverResult {
 
     let collisions = parse_lines(Hailstone::parse, input)?
         .into_iter()
-        .tuple_combinations()
-        .filter_map(|(a, b)| a.collides_2d(b))
+        .array_combinations()
+        .filter_map(|[a, b]| a.collides_2d(b))
         .filter(|&Point2D(x, y)| x >= MIN && y >= MIN && x <= MAX && y <= MAX)
         .count();
 
