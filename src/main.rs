@@ -76,7 +76,7 @@ impl ManifestProvider for Manifests {
     fn get_manifest(day: jikan::Day) -> Result<DayManifest, Box<dyn std::error::Error>> {
         let path = format!("data/{}/day_{:02}.yaml", day.year, day.day);
         let file = File::open(&path)?;
-        let manifest = serde_yml::from_reader(file)?;
+        let manifest = noyalib::from_reader(file)?;
         Ok(manifest)
     }
 }
