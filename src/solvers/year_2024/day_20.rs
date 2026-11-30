@@ -1,27 +1,28 @@
 use std::{collections::VecDeque, iter::once};
 
 use ahash::{HashMap, HashMapExt, HashSet, HashSetExt};
-use anyhow::{anyhow, Result};
-use yuki::{iterators::{Enumerate2D, ExtraIter, SingleError}, spatial::{direction, Point}};
+use anyhow::{Result, anyhow};
+use itertools::Itertools;
+use yuki::{iterators::Enumerate2D, spatial::{direction, Coord}};
 
 use crate::SolverResult;
 
 #[derive(Debug)]
 struct Track {
-    walls: HashSet<Point<usize>>,
-    start: Point<usize>,
-    end: Point<usize>
+    walls: HashSet<Coord<usize>>,
+    start: Coord<usize>,
+    end: Coord<usize>
 }
 
 #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq)]
 struct State {
-    position: Point<usize>,
+    position: Coord<usize>,
     distance: usize
 }
 
 impl Track {
     fn parse(input: &str) -> Result<Self> {
-        let walls: HashSet<Point<usize>> = input
+        let walls: HashSet<Coord<usize>> = input
             .lines()
             .map(str::chars)
             .enumerate2d()
@@ -33,28 +34,22 @@ impl Track {
             .map(str::chars)
             .enumerate2d()
             .filter_map(|(pos, char)| (char == 'S').then_some(pos))
-            .single()
-            .map_err(|err| match err {
-                SingleError::More => anyhow!("More than one starting point is defined"),
-                SingleError::None => anyhow!("No starting point is defined"),
-            })?;
+            .exactly_one()
+            .map_err(|_| anyhow!("Not exactly one starting point is defined"))?;
 
         let end = input
             .lines()
             .map(str::chars)
             .enumerate2d()
             .filter_map(|(pos, char)| (char == 'E').then_some(pos))
-            .single()
-            .map_err(|err| match err {
-                SingleError::More => anyhow!("More than one end point is defined"),
-                SingleError::None => anyhow!("No end point is defined"),
-            })?;
+            .exactly_one()
+            .map_err(|_| anyhow!("Not exactly one end point is defined"))?;
 
         Ok(Self { walls, start, end })
     }
 
-    fn distance_map(&self) -> HashMap<Point<usize>, usize> {
-        let mut distances = HashMap::<Point<usize>, usize>::new();
+    fn distance_map(&self) -> HashMap<Coord<usize>, usize> {
+        let mut distances = HashMap::<Coord<usize>, usize>::new();
         let initial_state = State { position: self.start, distance: 0 };
         let mut queue: VecDeque<State> = once(initial_state).collect();
 
@@ -76,7 +71,7 @@ impl Track {
 
     fn count_cheats(&self, cheat_length: usize, min_gain: usize) -> usize {
         let distances = self.distance_map();
-        let cheat_offsets: Vec<(Point<isize>, usize)> = cheats(cheat_length).collect();
+        let cheat_offsets: Vec<(Coord<isize>, usize)> = cheats(cheat_length).collect();
 
         distances
             .iter()
@@ -90,10 +85,10 @@ impl Track {
     }
 }
 
-fn cheats(cheat_length: usize) -> impl Iterator<Item=(Point<isize>, usize)> {
-    let mut dest = HashMap::<Point<isize>, usize>::new();
-    let mut seen = HashSet::<(Point::<isize>, usize)>::new();
-    let mut queue: Vec<(Point::<isize>, usize)> = once((Point::zero(), 0)).collect();
+fn cheats(cheat_length: usize) -> impl Iterator<Item=(Coord<isize>, usize)> {
+    let mut dest = HashMap::<Coord<isize>, usize>::new();
+    let mut seen = HashSet::<(Coord::<isize>, usize)>::new();
+    let mut queue: Vec<(Coord::<isize>, usize)> = once((Coord::zero(), 0)).collect();
 
     while let Some((position, distance)) = queue.pop() {
         if dest.get(&position).is_none_or(|&dist| dist > distance) {

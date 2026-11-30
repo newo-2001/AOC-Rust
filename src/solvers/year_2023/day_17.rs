@@ -83,9 +83,8 @@ fn shortest_distance(grid: &Grid<Tile>, min_turn: u8, max_turn: u8) -> Result<u3
             continue;
         }
 
-        if let Some(&shortest) = seen.get(&state) {
-            if shortest <= priority.distance { continue; }
-        }
+        if let Some(&shortest) = seen.get(&state)
+            && shortest <= priority.distance { continue }
 
         seen.insert(state, priority.distance);
 

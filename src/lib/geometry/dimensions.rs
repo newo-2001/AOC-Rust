@@ -74,7 +74,7 @@ impl<T> TryInto<Dimensions> for &Vec<Vec<T>> {
             return Err(NotRectangularError)
         }
         
-        let columns = self.first().map(Vec::len).unwrap_or_default();
+        let columns = self.first().map_or_default(Vec::len);
         Ok(Dimensions(columns, self.len()))
     }
 }

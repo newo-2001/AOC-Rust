@@ -22,7 +22,7 @@ impl<T> GridLikeMut for GridViewMut<'_, T> {
     }
 
     fn get_row_mut(&mut self, row: usize) -> Option<&mut [T]> {
-        if row >= self.area.dimensions().height() { return None };
+        if row >= self.area.dimensions().height() { return None }
 
         let row = row + self.area.top();
         let start = row * self.grid.dimensions.width() + self.area.left();
@@ -32,7 +32,7 @@ impl<T> GridLikeMut for GridViewMut<'_, T> {
     }
     
     fn get_column_mut(&mut self, column: usize) -> Option<Vec<&mut T>> {
-        if column >= self.area.dimensions().width() { return None };
+        if column >= self.area.dimensions().width() { return None }
 
         let offset = self.area.left() + column;
         let step_size = self.grid.dimensions.width();
@@ -46,14 +46,14 @@ impl<T> GridLikeMut for GridViewMut<'_, T> {
     }
 }
 
-#[allow(clippy::fallible_impl_from)]
+#[expect(clippy::fallible_impl_from)]
 impl<'a, T> From<&'a Grid<T>> for GridView<'a, T> {
     fn from(grid: &'a Grid<T>) -> Self {
         grid.sub_grid(grid.area()).unwrap()
     }
 }
 
-#[allow(clippy::fallible_impl_from)]
+#[expect(clippy::fallible_impl_from)]
 impl<'a, T> From<&'a mut Grid<T>> for GridViewMut<'a, T> {
     fn from(grid: &'a mut Grid<T>) -> Self {
         grid.sub_grid_mut(grid.area()).unwrap()

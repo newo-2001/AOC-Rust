@@ -3,7 +3,7 @@ use aoc_lib::iteration::ExtraIter;
 use crate::SolverResult;
 use itertools::Itertools;
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let valid_passphrases = input.lines()
         .count_where(|line| line.split_whitespace().all_unique());
@@ -21,7 +21,7 @@ fn contains_anagram<'a>(words: impl IntoIterator<Item=&'a str>) -> bool {
     })
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let valid_passphrases = *input.lines()
         .map(str::split_whitespace)

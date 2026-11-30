@@ -1,19 +1,19 @@
 use std::iter::once;
 
 use ahash::{HashMap, HashSet, HashSetExt};
-use yuki::{iterators::Enumerate2D, spatial::{direction::{self, Directions}, Point}};
+use yuki::{iterators::Enumerate2D, spatial::{direction, Directions, Coord}};
 
 use crate::SolverResult;
 
-type Tile = (Point<usize>, char);
+type Tile = (Coord<usize>, char);
 
 #[derive(Debug, Clone, Default)]
 struct Region {
-    tiles: HashSet<Point<usize>>,
+    tiles: HashSet<Coord<usize>>,
     perimeter: usize
 }
 
-fn parse_grid(input: &str) -> HashMap<Point<usize>, char> {
+fn parse_grid(input: &str) -> HashMap<Coord<usize>, char> {
     input
         .lines()
         .map(str::chars)
@@ -21,7 +21,7 @@ fn parse_grid(input: &str) -> HashMap<Point<usize>, char> {
         .collect()
 }
 
-fn get_region(grid: &HashMap<Point<usize>, char>, tile: Tile) -> Region {
+fn get_region(grid: &HashMap<Coord<usize>, char>, tile: Tile) -> Region {
     let mut queue: Vec<Tile> = once(tile).collect();
     let mut region = Region::default();
 
@@ -44,10 +44,10 @@ fn get_region(grid: &HashMap<Point<usize>, char>, tile: Tile) -> Region {
     region
 }
 
-fn fencing_cost<F>(grid: &HashMap<Point<usize>, char>, cost_function: F) -> usize where
+fn fencing_cost<F>(grid: &HashMap<Coord<usize>, char>, cost_function: F) -> usize where
     F: Fn(&Region) -> usize
 {
-    let mut visited = HashSet::<Point<usize>>::new();
+    let mut visited = HashSet::<Coord<usize>>::new();
     let mut cost = 0;
 
     for (pos, plant) in grid {
@@ -61,14 +61,14 @@ fn fencing_cost<F>(grid: &HashMap<Point<usize>, char>, cost_function: F) -> usiz
     cost
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let grid = parse_grid(input);
     let cost = |region: &Region| region.tiles.len() * region.perimeter;
     Ok(Box::new(fencing_cost(&grid, cost)))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let grid = parse_grid(input);
     let cost = |region: &Region| {

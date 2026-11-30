@@ -281,7 +281,7 @@ fn least_amount_of_mana_for_victory(battle: Battle) -> Option<u32> {
                 best_mana = Some(min(best_mana.unwrap_or(u32::MAX), battle.mana_expended));
             },
             None => {
-                queue.extend(battle.possible_moves().into_iter());
+                queue.extend(battle.possible_moves());
             },
             Some(BattleResult::Defeat) => { }
         }

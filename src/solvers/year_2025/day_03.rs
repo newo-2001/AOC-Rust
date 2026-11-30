@@ -9,7 +9,7 @@ fn parse_bank(input: &str) -> ParsingResult<'_, Box<[u8]>> {
         .chars()
         .map(|char| char
             .to_digit(10)
-            .map(|digit| digit as u8)
+            .map(|digit| digit.try_into().unwrap())
         )
         .collect::<Option<Vec<u8>>>()
         .map(Vec::into_boxed_slice)
@@ -48,7 +48,7 @@ fn solve<const N: usize>(input: &str) -> SolverResult {
     
     let total_joltage = banks
         .iter()
-        .try_fold(0, |acc, bank| max_joltage::<N>(&bank)
+        .try_fold(0, |acc, bank| max_joltage::<N>(bank)
             .map(|x| acc + x)
         )?;
 

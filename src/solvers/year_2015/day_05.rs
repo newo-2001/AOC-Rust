@@ -67,13 +67,13 @@ fn real_is_nice(str: &str) -> bool {
     has_seperated_repeating_letter(str)
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let nice_words = input.lines().count_where(|&word| is_nice(word));
     Ok(Box::new(nice_words))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let nice_words = input.lines().count_where(|&word| real_is_nice(word));
     Ok(Box::new(nice_words))

@@ -1,13 +1,13 @@
 use std::convert::identity;
 use ahash::HashSet;
 use nom::{character::complete::{char, i16, u16}, combinator::map, bytes::complete::tag, sequence::{preceded, separated_pair}, Parser};
-use yuki::{parsing::{parse_lines, Parsable, ParsingResult}, spatial::{Area, Point}};
+use yuki::{parsing::{Parsable, ParsingResult, parse_lines}, spatial::{Rect, Coord}};
 
 use crate::SolverResult;
 
 struct Robot {
-    position: Point<usize>,
-    velocity: Point<isize>
+    position: Coord<usize>,
+    velocity: Coord<isize>
 }
 
 impl<'a> Parsable<'a> for Robot {
@@ -18,7 +18,7 @@ impl<'a> Parsable<'a> for Robot {
                     tag("p="),
                     separated_pair(u16, char(','), u16)
                 ),
-                |(x, y)| Point { x: usize::from(x), y: usize::from(y) }
+                |(x, y)| Coord { x: usize::from(x), y: usize::from(y) }
             ),
             char(' '),
             map(
@@ -26,7 +26,7 @@ impl<'a> Parsable<'a> for Robot {
                     tag("v="),
                     separated_pair(i16, char(','), i16)
                 ),
-                |(x, y)| Point { x: isize::from(x), y: isize::from(y) }
+                |(x, y)| Coord { x: isize::from(x), y: isize::from(y) }
             )
         )
         .map(|(position, velocity)| Self { position, velocity })
@@ -35,10 +35,10 @@ impl<'a> Parsable<'a> for Robot {
 }
 
 impl Robot {
-    #[allow(clippy::cast_possible_wrap)]
-    fn position_at_time(&self, time: usize, (width, height): (usize, usize)) -> Point<usize> {
-        let Point { x, y} = self.position.cast::<isize>().unwrap() + (self.velocity * time as isize);
-        Point::new(x.rem_euclid(width as isize) as usize, y.rem_euclid(height as isize) as usize)
+    #[expect(clippy::cast_possible_wrap)]
+    fn position_at_time(&self, time: usize, (width, height): (usize, usize)) -> Coord<usize> {
+        let Coord { x, y} = self.position.try_cast::<isize>().unwrap() + (self.velocity * time as isize);
+        Coord::new(x.rem_euclid(width as isize) as usize, y.rem_euclid(height as isize) as usize)
     }
 }
 
@@ -50,7 +50,7 @@ struct Room {
 impl Room {
     fn safety_factor_at_time(&self, time: usize) -> usize {
         let (width, height) = self.dimensions;
-        let positions: Vec<Point<usize>> = self.robots
+        let positions: Vec<Coord<usize>> = self.robots
             .iter()
             .map(|robot| robot.position_at_time(time, self.dimensions))
             .collect();
@@ -72,13 +72,13 @@ impl Room {
 
     /// Detects if a contiguous line of at least 10 robots is present
     fn is_christmas_tree(&self) -> bool {
-        let positions: HashSet<Point<usize>> = self.robots
+        let positions: HashSet<Coord<usize>> = self.robots
             .iter()
             .map(|robot| robot.position)
             .collect();
 
         let (width, height) = self.dimensions;
-        Area::from_dimensions(width, height)
+        Rect::new((0, 0), (width, height))
             .into_iter()
             .map_windows::<_, _, 10>(|window| window
                 .iter()

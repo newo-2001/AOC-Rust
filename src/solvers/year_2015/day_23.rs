@@ -70,7 +70,7 @@ impl cpu::Instruction<Register, u32> for Instruction {
                     return ControlFlow::Jump(Jump::Relative(*offset));
                 }
             },
-        };
+        }
 
         ControlFlow::Continue
     }

@@ -26,12 +26,12 @@ fn proof_of_work(zeroes: usize, key_prefix: &str) -> u32 {
         .unwrap()
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::from(proof_of_work(5, input)))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     Ok(Box::from(proof_of_work(6, input)))
 }

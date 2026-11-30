@@ -15,7 +15,7 @@ fn hash(input: &[u8]) -> u8 {
         .unwrap()
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let sum: u32 = input
         .split(',')

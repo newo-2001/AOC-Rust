@@ -56,7 +56,7 @@ struct Floor<'a>(BTreeSet<Item<'a>>);
 
 impl<'a> Floor<'a> {
     fn iter_items<'b>(&'b self) -> std::collections::btree_set::Iter<'b, Item<'a>> { self.0.iter() }
-    fn is_empty(&self) -> bool { self.0.is_empty() }
+    const fn is_empty(&self) -> bool { self.0.is_empty() }
     
     fn counts(&self) -> (usize, usize) {
         let counts = self.iter_items().counts_by(Item::is_generator);

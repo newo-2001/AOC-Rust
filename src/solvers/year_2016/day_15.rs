@@ -40,7 +40,7 @@ impl Machine {
     }
 
     fn add_disc(&mut self, disc: Disc) { self.0.push(disc) }
-    fn total_discs(&self) -> usize { self.0.len() }
+    const fn total_discs(&self) -> usize { self.0.len() }
 }
 
 pub fn solve_part_1(input: &str) -> SolverResult {

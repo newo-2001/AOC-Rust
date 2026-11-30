@@ -133,7 +133,9 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     let instructions = parse_lines(Instruction::parse, input)?;
     let mut cpu = Cpu::new();
 
-    instructions.iter().for_each(|instruction| cpu.execute(instruction));
+    for instruction in &instructions {
+        cpu.execute(instruction);
+    }
 
     let max_register = cpu.max_register().ok_or(NoSolution)?;
     Ok(Box::new(max_register))

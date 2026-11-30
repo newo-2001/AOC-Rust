@@ -92,7 +92,7 @@ impl Instruction {
                 let removed = password.remove(from);
                 password.insert(to, removed);
             }
-        };
+        }
 
         Ok(password)
     }

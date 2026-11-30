@@ -2,11 +2,11 @@ use std::iter::once;
 
 use anyhow::{Context, Result};
 use itertools::Itertools;
-use yuki::{iterators::{Enumerate2D, ExtraIter}, spatial::{direction, Matrix, Point}};
+use yuki::{iterators::{Enumerate2D, ExtraIter}, spatial::{direction, DenseGrid, Coord}};
 
 use crate::SolverResult;
 
-fn parse_map(input: &str) -> Result<Matrix<u32>> {
+fn parse_map(input: &str) -> Result<DenseGrid<u32>> {
     let map = input
         .lines()
         .map(|line| line
@@ -22,7 +22,7 @@ fn parse_map(input: &str) -> Result<Matrix<u32>> {
     Ok(map)
 }
 
-fn trail_heads(map: &Matrix<u32>) -> impl Iterator<Item=(Point<usize>, u32)> {
+fn trail_heads(map: &DenseGrid<u32>) -> impl Iterator<Item=(Coord<usize>, u32)> {
     map
         .iter_rows()
         .enumerate2d()
@@ -31,18 +31,18 @@ fn trail_heads(map: &Matrix<u32>) -> impl Iterator<Item=(Point<usize>, u32)> {
 }
 
 struct TrailWalker<'a> {
-    map: &'a Matrix<u32>,
-    queue: Vec<(Point<usize>, u32)>
+    map: &'a DenseGrid<u32>,
+    queue: Vec<(Coord<usize>, u32)>
 }
 
 impl<'a> TrailWalker<'a> {
-    fn new(map: &'a Matrix<u32>, trail_head: (Point<usize>, u32)) -> Self {
+    fn new(map: &'a DenseGrid<u32>, trail_head: (Coord<usize>, u32)) -> Self {
         Self { map, queue: once(trail_head).collect() }
     }
 }
 
 impl Iterator for TrailWalker<'_> {
-    type Item = Point<usize>;
+    type Item = Coord<usize>;
 
     fn next(&mut self) -> Option<Self::Item> {
         while let Some((pos, height)) = self.queue.pop() {

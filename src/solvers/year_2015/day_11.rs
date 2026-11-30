@@ -7,9 +7,9 @@ const fn inc(c: char) -> char {
     (c as u8 + 1) as char
 }
 
-fn increment_digit(digit: &mut char) -> bool {
+const fn increment_digit(digit: &mut char) -> bool {
     let rollover = *digit == 'z';
-    if rollover { *digit = 'a' } else { *digit = inc(*digit)};
+    if rollover { *digit = 'a' } else { *digit = inc(*digit) }
     rollover
 }
 
@@ -59,7 +59,7 @@ fn change_password(password: &mut Password) {
     }
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let mut password: Password = input.chars().collect();
     change_password(&mut password);
@@ -67,7 +67,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::new(password.iter().collect::<String>()))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let mut password: Password = input.chars().collect();
     change_password(&mut password);

@@ -38,7 +38,7 @@ impl Path {
         path
     }
 
-    fn len(&self) -> usize { self.0.len() }
+    const fn len(&self) -> usize { self.0.len() }
     const fn new() -> Self { Self(Vec::new()) }
 }
 

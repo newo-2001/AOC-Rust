@@ -11,15 +11,14 @@ enum Tile {
     Period
 }
 
-impl TryFrom<char> for Tile {
-    type Error = !;
-
-    fn try_from(value: char) -> Result<Self, Self::Error> {
-        Ok(match value {
+impl From<char> for Tile {
+    fn from(value: char) -> Self {
+        match value {
             '.' => Self::Period,
-            char => char.to_digit(10)
+            char => char
+                .to_digit(10)
                 .map_or(Self::Symbol(char), Tile::Digit)
-        })
+        }
     }
 }
 

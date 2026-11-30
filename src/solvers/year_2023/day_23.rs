@@ -3,7 +3,7 @@ use std::{iter::once, cmp::max, collections::BTreeSet};
 use ahash::{HashSet, HashSetExt, HashMap, HashMapExt};
 use anyhow::{Result, bail, Context};
 use aoc_lib::geometry::{CardinalDirection, grid::{Grid, GridLike}, Point2D};
-use yuki::{iterators::{ExtraIter, SingleError}, tuples::fst};
+use yuki::{tuples::fst};
 use crate::SolverResult;
 use itertools::Itertools;
 
@@ -36,12 +36,13 @@ struct Map {
     end: Point2D<usize>
 }
 
-fn find_hole(row: impl IntoIterator<Item=&Tile>) -> Result<usize, SingleError> {
+fn find_hole(row: impl IntoIterator<Item=&Tile>) -> Option<usize> {
     row
         .into_iter()
         .enumerate()
         .filter_map(|(x, &tile)| (tile == Tile::Path).then_some(x))
-        .single()
+        .exactly_one()
+        .ok()
 }
 
 struct State {
@@ -57,18 +58,14 @@ impl Map {
             Err(error) => bail!(error)
         };
 
-        let start = match find_hole(tiles.get_row(0).context("Map contains no tiles")?) {
-            Ok(x) => Point2D(x, 0),
-            Err(SingleError::More) => bail!("Map contained more than one entrance"),
-            Err(SingleError::None) => bail!("Map contained no entrance")
-        };
+        let start = find_hole(tiles.get_row(0).context("Map contains no tiles")?)
+            .map(|x| Point2D(x, 0))
+            .context("Map did not contain exactly on entrance")?;
         
         let bottom = tiles.area().bottom();
-        let end: Point2D<usize> = match find_hole(tiles.get_row(bottom).context("Map contains no tiles")?) {
-            Ok(x) => Point2D(x, bottom),
-            Err(SingleError::More) => bail!("Map contained more than one exit"),
-            Err(SingleError::None) => bail!("Map contained no exit")
-        };
+        let end: Point2D<usize> = find_hole(tiles.get_row(bottom).context("Map contains no tiles")?)
+            .map(|x| Point2D(x, bottom))
+            .context("Map did not contain exactly on exit")?;
 
         Ok(Self { tiles, start, end })
     }
@@ -90,18 +87,20 @@ impl Map {
                 .neighbours::<isize, _>(directions)
                 .filter(|&neighbour| {
                     neighbour != previous &&
-                    self.tiles.get(neighbour)
+                    self.tiles
+                        .get(neighbour)
                         .is_some_and(|&tile| tile != Tile::Forest)
-                }).single();
+                })
+                .at_most_one();
             
             match branches {
-                Ok(next) => {
+                Ok(Some(next)) => {
                     previous = position;
                     position = next;
                 },
-                Err(SingleError::More) => return Some((position, distance)),
-                Err(SingleError::None) if position == self.end => return Some((position, distance)),
-                Err(SingleError::None) => return None,
+                Err(_) => return Some((position, distance)),
+                Ok(None) if position == self.end => return Some((position, distance)),
+                Ok(None) => return None
             }
         }
     }

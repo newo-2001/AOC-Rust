@@ -1,8 +1,8 @@
 use ahash::{HashSet, HashSetExt};
-use aoc_lib::{parsing::InvalidTokenError, geometry::{grid::{Grid, GridLike}, Point2D, CardinalDirection, Directional}};
-use yuki::iterators::{ExtraIter, SingleError};
+use aoc_lib::{geometry::{CardinalDirection, Directional, Point2D, grid::{Grid, GridLike}}, parsing::InvalidTokenError};
+use itertools::Itertools;
 use crate::SolverResult;
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tile {
@@ -42,17 +42,16 @@ impl Map {
             .get_row(0)
             .context("Grid is empty")?;
 
-        let column = first_row.iter()
+        let column = first_row
+            .iter()
             .enumerate()
             .filter_map(|(column, item)| {
                 item.is_path().then_some(column)
-            }).single();
+            })
+            .exactly_one()
+            .map_err(|_| anyhow!("There is not exactly one starting location"))?;
 
-        match column {
-            Ok(column) => Ok(Point2D(column, 0)),
-            Err(SingleError::More) => bail!("There are multiple starting locations"),
-            Err(SingleError::None) => bail!("There are no starting locations")
-        }
+        Ok(Point2D(column, 0))
     }
 
     fn path(&self) -> Result<impl Iterator<Item=Tile>> {
@@ -75,16 +74,18 @@ impl Map {
                 Tile::Straight(_) => {},
                 Tile::Empty => break,
                 Tile::Corner => {
-                    let neighbours = packet.position.neighbours::<isize, _>(CardinalDirection::all())
+                    let neighbours = Itertools::at_most_one(packet.position
+                        .neighbours::<isize, _>(CardinalDirection::all())
                         .filter(|&neighbour| {
                             !seen.contains(&neighbour) &&
                             self.0.get(neighbour).is_some_and(|tile| tile.is_path())
-                        }).single();
+                        })
+                    );
 
                     match neighbours {
-                        Ok(neighbour) => packet.facing = packet.position.direction_to(neighbour).unwrap(),
-                        Err(SingleError::More) => bail!("Corner had multiple valid paths"),
-                        Err(SingleError::None) => break,
+                        Ok(Some(neighbour)) => packet.facing = packet.position.direction_to(neighbour).unwrap(),
+                        Ok(None) => break,
+                        Err(_) => bail!("Corner had multiple valid paths")
                     }
                 }
             }

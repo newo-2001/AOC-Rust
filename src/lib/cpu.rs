@@ -64,7 +64,7 @@ impl<'a, I, R, D> Cpu<'a, I, R, D> {
         }
     }
 
-    pub fn jump(&mut self, jump: Jump) {
+    pub const fn jump(&mut self, jump: Jump) {
         self.ip = match jump {
             Jump::Absolute(address) => address,
             Jump::Relative(offset) => self.ip.wrapping_add_signed(offset)

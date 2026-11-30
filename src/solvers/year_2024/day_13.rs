@@ -1,24 +1,24 @@
 use mathru::{algebra::{abstr::AbsDiffEq, linear::{matrix::{General, Solve}, vector::Vector}}, matrix, vector};
 use nom::{bytes::complete::tag, character::complete::{char, newline, u64}, multi::{count, separated_list0}, sequence::{delimited, preceded, separated_pair}, Parser};
 use rayon::iter::{IntoParallelIterator, IntoParallelRefIterator, ParallelIterator};
-use yuki::{parsing::{NomError, Parsable, ParserExt, ParsingResult}, spatial::point::Point};
+use yuki::{parsing::{NomError, Parsable, ParserExt, ParsingResult}, spatial::Coord};
 
 use crate::SolverResult;
 
 #[derive(Debug)]
 struct ClawMachine {
-    a: Point<u64>,
-    b: Point<u64>,
-    prize: Point<u64>
+    a: Coord<u64>,
+    b: Coord<u64>,
+    prize: Coord<u64>
 }
 
-fn parse_button<'a>(button: char) -> impl Parser<&'a str, Output = Point<u64>, Error = NomError<'a>> {
+fn parse_button<'a>(button: char) -> impl Parser<&'a str, Output = Coord<u64>, Error = NomError<'a>> {
     delimited(
         delimited(tag("Button "), char(button), tag(": X+")),
         separated_pair(u64, tag(", Y+"), u64),
         newline
     )
-    .map(Point::from)
+    .map(Coord::from)
 }
 
 impl<'a> Parsable<'a> for ClawMachine {
@@ -29,7 +29,7 @@ impl<'a> Parsable<'a> for ClawMachine {
             preceded(
                 tag("Prize: X="),
                 separated_pair(u64, tag(", Y="), u64)
-            ).map(Point::from)
+            ).map(Coord::from)
         )
         .map(|(a, b, prize)| Self { a, b, prize })
         .parse(input)
@@ -45,7 +45,7 @@ fn parse_claw_machines(input: &str) -> ParsingResult<'_, Vec<ClawMachine>> {
 }
 
 impl ClawMachine {
-    #[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    #[expect(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     fn prize_cost(&self) -> Option<u64> {
         // Solve the system of linear equations
         let system = matrix![
@@ -81,7 +81,7 @@ pub fn solve_part_2(input: &str) -> SolverResult {
         .into_par_iter()
         .map(|ClawMachine { a, b, prize }| ClawMachine {
             a, b,
-            prize: prize + Point::new(OFFSET, OFFSET)
+            prize: prize + Coord::new(OFFSET, OFFSET)
         })
         .filter_map(|machine| machine.prize_cost())
         .sum();

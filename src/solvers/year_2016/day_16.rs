@@ -13,7 +13,7 @@ impl Data {
         Ok(Self(input.chars().map(TryInto::try_into).try_collect()?))
     }
 
-    fn len(&self) -> usize { self.0.len() }
+    const fn len(&self) -> usize { self.0.len() }
 
     fn extend_length(&mut self, length: usize) {
         while self.len() < length {

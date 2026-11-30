@@ -1,16 +1,17 @@
 use ahash::{HashSet, HashSetExt};
+use itertools::Itertools;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
-use yuki::{iterators::{Enumerate2D, ExtraIter, SingleError}, spatial::{direction::{self, Directions}, Area, Point}, tuples::fst};
+use yuki::{iterators::Enumerate2D, spatial::{direction, Directions, Rect, Coord}, tuples::fst};
 use anyhow::{anyhow, Result};
 
 use crate::SolverResult;
 
-type State = (Point<usize>, direction::Cardinal);
+type State = (Coord<usize>, direction::Cardinal);
 
 #[derive(Clone)]
 struct Grid {
-    objects: HashSet<Point<usize>>,
-    area: Area<usize>
+    objects: HashSet<Coord<usize>>,
+    area: Rect<usize>
 }
 
 fn parse_grid(input: &str) -> Result<(Grid, State)> {
@@ -36,11 +37,8 @@ fn parse_grid(input: &str) -> Result<(Grid, State)> {
             }
             .map(|direction| (pos, direction))
         })
-        .single()
-        .map_err(|err| match err {
-            SingleError::None => anyhow!("No starting position found in input"),
-            SingleError::More => anyhow!("Multiple starting positions found in input"),
-        })?;
+        .exactly_one()
+        .map_err(|_| anyhow!("Not exactly one starting point in input"))?;
 
     let height = input.lines().count();
     let width = input.lines()
@@ -49,12 +47,16 @@ fn parse_grid(input: &str) -> Result<(Grid, State)> {
         .chars()
         .count();
 
-    let grid = Grid { objects, area: (width, height).into() };
+    let grid = Grid {
+        objects,
+        area: Rect::from_dimensions(width, height)
+    };
+
     Ok((grid, initial_state))
 }
 
-fn walk(grid: &Grid, mut state: State) -> Option<HashSet<Point<usize>>> {
-    let mut seen: HashSet<Point<usize>> = HashSet::new();
+fn walk(grid: &Grid, mut state: State) -> Option<HashSet<Coord<usize>>> {
+    let mut seen: HashSet<Coord<usize>> = HashSet::new();
     let mut seen_states: HashSet<State> = HashSet::new();
 
     while grid.area.contains(state.0) {

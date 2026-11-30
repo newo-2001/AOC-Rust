@@ -4,7 +4,7 @@ use ahash::{HashMap, HashMapExt};
 use itertools::Itertools;
 use nom::{character::complete::{anychar, char}, combinator::{map_opt, value}, multi::many1, Parser};
 use recursive::recursive;
-use yuki::{errors::NoSolution, parsing::{combinators::lines, Parsable, ParserExt, ParsingResult}, spatial::{direction::{self, Directions}, Point}};
+use yuki::{errors::NoSolution, parsing::{combinators::lines, Parsable, ParserExt, ParsingResult}, spatial::{direction, Directions, Coord}};
 
 use crate::SolverResult;
 
@@ -40,42 +40,42 @@ fn code_number(code: &[Key]) -> u32 {
 
 #[derive(Debug, Clone)]
 struct KeyPad {
-    keys: HashMap<Point<u32>, Key>,
-    start: Point<u32>
+    keys: HashMap<Coord<u32>, Key>,
+    start: Coord<u32>
 }
 
-const DPAD_START: Point<u32> = Point::new(2, 0);
-const DPAD_KEYS: [(Point<u32>, Key); 5] = [
-    (Point::new(1, 0), Key::Direction(direction::Cardinal::North)),
+const DPAD_START: Coord<u32> = Coord::new(2, 0);
+const DPAD_KEYS: [(Coord<u32>, Key); 5] = [
+    (Coord::new(1, 0), Key::Direction(direction::Cardinal::North)),
     (DPAD_START, Key::Confirm),
-    (Point::new(0, 1), Key::Direction(direction::Cardinal::West)),
-    (Point::new(1, 1), Key::Direction(direction::Cardinal::South)),
-    (Point::new(2, 1), Key::Direction(direction::Cardinal::East))
+    (Coord::new(0, 1), Key::Direction(direction::Cardinal::West)),
+    (Coord::new(1, 1), Key::Direction(direction::Cardinal::South)),
+    (Coord::new(2, 1), Key::Direction(direction::Cardinal::East))
 ];
 
-const NUMPAD_START: Point<u32> = Point::new(2, 3);
-const NUMPAD_KEYS: [(Point<u32>, Key); 11] = [
-    (Point::new(0, 0), Key::Num(7)),
-    (Point::new(1, 0), Key::Num(8)),
-    (Point::new(2, 0), Key::Num(9)),
-    (Point::new(0, 1), Key::Num(4)),
-    (Point::new(1, 1), Key::Num(5)),
-    (Point::new(2, 1), Key::Num(6)),
-    (Point::new(0, 2), Key::Num(1)),
-    (Point::new(1, 2), Key::Num(2)),
-    (Point::new(2, 2), Key::Num(3)),
-    (Point::new(1, 3), Key::Num(0)),
+const NUMPAD_START: Coord<u32> = Coord::new(2, 3);
+const NUMPAD_KEYS: [(Coord<u32>, Key); 11] = [
+    (Coord::new(0, 0), Key::Num(7)),
+    (Coord::new(1, 0), Key::Num(8)),
+    (Coord::new(2, 0), Key::Num(9)),
+    (Coord::new(0, 1), Key::Num(4)),
+    (Coord::new(1, 1), Key::Num(5)),
+    (Coord::new(2, 1), Key::Num(6)),
+    (Coord::new(0, 2), Key::Num(1)),
+    (Coord::new(1, 2), Key::Num(2)),
+    (Coord::new(2, 2), Key::Num(3)),
+    (Coord::new(1, 3), Key::Num(0)),
     (NUMPAD_START, Key::Confirm)
 ];
 
 #[derive(Debug)]
 struct State {
     inputs: Vec<Key>,
-    position: Point<u32>
+    position: Coord<u32>
 }
 
 impl KeyPad {
-    fn find_paths(&self, initial_position: Point<u32>, needle: Key) -> Vec<Vec<Key>> {
+    fn find_paths(&self, initial_position: Coord<u32>, needle: Key) -> Vec<Vec<Key>> {
         let initial_state = State {
             inputs: Vec::new(),
             position: initial_position
@@ -114,10 +114,11 @@ impl KeyPad {
     }
 
     #[recursive]
+    #[expect(clippy::type_complexity)]
     fn solve(
         &self,
-        cache: &mut HashMap<(Point<u32>, Vec<Key>), Vec<Vec<Key>>>,
-        position: Point<u32>,
+        cache: &mut HashMap<(Coord<u32>, Vec<Key>), Vec<Vec<Key>>>,
+        position: Coord<u32>,
         code: &[Key]
     ) -> Vec<Vec<Key>> {
         let cache_key = (position, code.to_vec());
@@ -167,7 +168,6 @@ fn solve(keypads: &[&KeyPad], code: Vec<Key>) -> Vec<Vec<Key>> {
         })
 }
 
-#[allow(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let dpad = KeyPad {
         keys: DPAD_KEYS.iter().copied().collect(),
@@ -185,7 +185,6 @@ pub fn solve_part_1(input: &str) -> SolverResult {
         &dpad
     ];
 
-    #[allow(clippy::cast_possible_truncation)]
     let complexity: usize = lines(parse_code).run(input)?
         .into_iter()
         .map(|code| (code_number(&code), code))

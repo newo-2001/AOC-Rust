@@ -12,7 +12,6 @@ const fn mix(a: u64, b: u64) -> u64 {
     a ^ b
 }
 
-#[allow(clippy::cast_possible_truncation)]
 const fn price(secret: u64) -> u32 {
     (secret % 10) as u32
 }
@@ -41,7 +40,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
 pub fn solve_part_2(input: &str) -> SolverResult {
     let numbers: Vec<u64> = parse_lines(input)?;
 
-    #[allow(clippy::cast_possible_wrap)]
+    #[expect(clippy::cast_possible_wrap)]
     let price_changes: Vec<Vec<(u32, i32)>> = numbers
         .into_par_iter()
         .map(|secret| (0..ITERATIONS)

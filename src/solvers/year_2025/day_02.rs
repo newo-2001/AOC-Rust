@@ -17,8 +17,8 @@ fn parse_ranges(input: &str) -> ParsingResult<'_, Vec<RangeInclusive<u64>>> {
         .parse(input)
 }
 
-fn is_self_duplicated(id: u64) -> bool {
-    let num_digits = (id as f32).log10().ceil() as u32;
+const fn is_self_duplicated(id: u64) -> bool {
+    let num_digits = id.ilog10() + 1;
     let mask = 10_u64.pow(num_digits / 2);
 
     id / mask == id % mask

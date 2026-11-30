@@ -2,18 +2,13 @@
     iter_collect_into,
     try_find,
     map_try_insert,
-    trait_alias,
     iter_next_chunk,
     iter_array_chunks,
-    never_type,
     cmp_minmax,
     iter_intersperse,
     anonymous_lifetime_in_impl_trait,
     iter_map_windows,
-    array_windows,
-    exact_length_collection,
-    exact_div,
-    iter_partition_in_place
+    exact_div
 )]
 
 use std::fs::File;

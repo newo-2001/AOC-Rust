@@ -19,7 +19,7 @@ impl Parsable<'_> for JunctionBox {
             delimited(char(','), u32, char(',')),
             u32
         )
-        .map(|(x, y, z)| JunctionBox { x, y, z })
+        .map(|(x, y, z)| Self { x, y, z })
         .parse(input)
     }
 }
@@ -31,7 +31,10 @@ impl JunctionBox {
             (self.y, other.y),
             (self.z, other.z)
         ].into_iter()
-            .map(|(a, b)| ((a as f32) - (b as f32)).powi(2))
+            .map(|(a, b)| {
+                #[expect(clippy::cast_precision_loss)]
+                ((a as f32) - (b as f32)).powi(2)
+            })
             .sum::<f32>()
             .sqrt()
     }
@@ -58,7 +61,10 @@ pub fn solve_part_1(input: &str) -> SolverResult {
 
     let result: u32 = petgraph::algo::kosaraju_scc(&graph)   
         .into_iter()
-        .map(|component| component.len() as u32)
+        .map(|component| {
+            #[expect(clippy::cast_possible_truncation)]
+            { component.len() as u32 }
+        })
         .sorted_by(|a, b| a.cmp(b).reverse())
         .take(3)
         .product();

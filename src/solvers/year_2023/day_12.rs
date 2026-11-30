@@ -1,5 +1,3 @@
-use std::iter::repeat;
-
 use ahash::{HashMap, HashMapExt};
 use aoc_lib::{parsing::{TextParserResult, ParseError, parse_lines, usize, TextParser}, iteration::ExtraIter};
 use crate::SolverResult;
@@ -50,7 +48,7 @@ impl Row {
     fn unfold(self) -> Self {
         let broken_groups = self.broken_groups.repeat(5);
         let hot_springs = Iterator::intersperse(
-            repeat(self.hot_springs).take(5),
+            std::iter::repeat_n(self.hot_springs, 5),
             vec![HotSpring::Unknown]
         ).flatten().collect_vec();
 

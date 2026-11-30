@@ -1,5 +1,5 @@
 use itertools::Itertools;
-use yuki::{iterators::ExtraIter, spatial::Matrix};
+use yuki::{iterators::ExtraIter, spatial::DenseGrid};
 use anyhow::Result;
 
 use crate::SolverResult;
@@ -18,8 +18,9 @@ pub fn solve_part_1(input: &str) -> SolverResult {
             let heights: [usize; 5] = grid
                 .lines()
                 .map(str::chars)
-                .try_collecting::<Matrix<char>>()?
-                .into_cols()
+                .try_collecting::<DenseGrid<char>>()?
+                .transpose()
+                .into_rows()
                 .map(|col| col
                     .into_iter()
                     .filter(|&char| char == '#')

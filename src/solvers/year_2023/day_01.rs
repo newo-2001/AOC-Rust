@@ -38,7 +38,7 @@ const NUMBERS: [&str; 18] = [
     "seven", "7", "eight", "8", "nine", "9"
 ];
 
-#[allow(clippy::cast_possible_truncation)]
+#[expect(clippy::cast_possible_truncation)]
 fn digits(input: &str) -> Vec<u32> {
     NUMBERS
         .iter()

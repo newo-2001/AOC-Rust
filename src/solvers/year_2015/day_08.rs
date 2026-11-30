@@ -68,7 +68,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::new(serialized_overhead))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let serialized_overhead: usize = input.lines()
         .map(serialized_size_diff)

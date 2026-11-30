@@ -77,7 +77,7 @@ impl Cpu {
         }
     }
 
-    pub fn execute(&mut self) -> CpuOutput<'_> {
+    pub const fn execute(&mut self) -> CpuOutput<'_> {
         CpuOutput { cpu: self }
     }
 

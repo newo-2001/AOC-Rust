@@ -1,10 +1,11 @@
 use std::{collections::hash_map::Entry, iter::once};
 
 use ahash::{HashMap, HashMapExt, HashSet, HashSetExt};
+use anyhow::anyhow;
 use itertools::Itertools;
 use nom::{character::complete::{alpha1, char}, sequence::separated_pair, Parser};
 use recursive::recursive;
-use yuki::{errors::{MultipleSolutions, NoInput}, iterators::{ExtraIter, SingleError}, parsing::{combinators::lines, ParserExt, ParsingResult}};
+use yuki::{errors::NoInput, parsing::{combinators::lines, ParserExt, ParsingResult}};
 
 use crate::SolverResult;
 
@@ -102,14 +103,13 @@ pub fn solve_part_2(input: &str) -> SolverResult {
         .max()
         .ok_or(NoInput)?;
 
-    let password= cliques
+    let clique = cliques
         .iter()
         .filter(|clique| clique.len() == max_size)
-        .single()
-        .map_err(|err| match err {
-            SingleError::More => MultipleSolutions,
-            SingleError::None => unreachable!()
-        })?
+        .exactly_one()
+        .map_err(|_| anyhow!("Did not find exactly one clique"))?;
+
+    let password = clique
         .iter()
         .sorted()
         .join(",");

@@ -1,18 +1,18 @@
 use itertools::Itertools;
 use num::Integer;
-use yuki::{iterators::Enumerate2D, spatial::{Area, Point}};
+use yuki::{iterators::Enumerate2D, spatial::{Rect, Coord}};
 
 use crate::SolverResult;
 
 #[derive(Clone, Copy)]
 struct Antenna {
     frequency: char,
-    position: Point<i32>
+    position: Coord<i32>
 }
 
 struct Grid {
     antennas: Vec<Antenna>,
-    area: Area<usize>
+    area: Rect<i32>
 }
 
 fn parse_grid(input: &str) -> Grid {
@@ -22,7 +22,7 @@ fn parse_grid(input: &str) -> Grid {
         .enumerate2d()
         .filter(|(_, char)| *char != '.')
         .map(|(point, char)| Antenna {
-            position: point.cast::<i32>().unwrap(),
+            position: point.try_cast::<i32>().unwrap(),
             frequency: char
         })
         .collect();
@@ -31,16 +31,19 @@ fn parse_grid(input: &str) -> Grid {
     let width = input
         .lines()
         .next()
-        .map(|line| line.chars().count())
-        .unwrap_or_default();
+        .map_or_default(|line| line.chars().count());
 
-    Grid { antennas, area: (width, height).into() }
+    #[expect(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
+    let bottom_right = Coord::new(width as i32, height as i32) - Coord::one();
+    let area = Rect::new(Coord::zero(), bottom_right);
+
+    Grid { antennas, area }
 }
 
 impl Grid {
     fn count_antinodes<F, I>(&self, antinode_producer: F) -> usize where
-        F: Fn(Point<i32>, Point<i32>) -> I,
-        I: IntoIterator<Item=Point<i32>>
+        F: Fn(Coord<i32>, Coord<i32>) -> I,
+        I: IntoIterator<Item=Coord<i32>>
     {
         self.antennas
             .iter()
@@ -58,7 +61,7 @@ impl Grid {
     }
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let grid = parse_grid(input);
     let antinodes = grid.count_antinodes(|a, b| {
@@ -69,7 +72,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::new(antinodes))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let grid = parse_grid(input);
     let antinodes = grid.count_antinodes(|a, b| {

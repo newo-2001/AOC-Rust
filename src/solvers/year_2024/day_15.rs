@@ -4,7 +4,7 @@ use ahash::HashMap;
 use anyhow::{bail, Context, Result};
 use itertools::{Either, Itertools};
 use recursive::recursive;
-use yuki::{iterators::Enumerate2D, spatial::{direction::{self, Directions}, Point}};
+use yuki::{iterators::Enumerate2D, spatial::{Coord, Directions, direction}};
 
 use crate::SolverResult;
 
@@ -17,8 +17,8 @@ enum Tile {
 }
 
 struct Grid {
-    tiles: HashMap<Point<usize>, Tile>,
-    robot: Point<usize>
+    tiles: HashMap<Coord<usize>, Tile>,
+    robot: Coord<usize>
 }
 
 fn parse_grid(input: &str, wide_boxes: bool) -> Result<Grid> {
@@ -30,14 +30,14 @@ fn parse_grid(input: &str, wide_boxes: bool) -> Result<Grid> {
         .find(|&(_, tile)| tile == '@')
         .context("Input contains no initial robot position")?;
 
-    let tiles: HashMap<Point<usize>, Tile> = input
+    let tiles: HashMap<Coord<usize>, Tile> = input
         .lines()
         .map(str::chars)
         .enumerate2d()
         .update(|(pos, _)| if wide_boxes { pos.x *= 2 })
         .map(|(pos, tile)| Ok(match tile {
-            '#' if wide_boxes => Some(Either::Right([(pos, Tile::Wall), (pos + Point::new(1, 0), Tile::Wall)].into_iter())),
-            'O' if wide_boxes => Some(Either::Right([(pos, Tile::LeftBox), (pos + Point::new(1, 0), Tile::RightBox)].into_iter())),
+            '#' if wide_boxes => Some(Either::Right([(pos, Tile::Wall), (pos + Coord::new(1, 0), Tile::Wall)].into_iter())),
+            'O' if wide_boxes => Some(Either::Right([(pos, Tile::LeftBox), (pos + Coord::new(1, 0), Tile::RightBox)].into_iter())),
             '#' => Some(Either::Left(once((pos, Tile::Wall)))),
             'O' => Some(Either::Left(once((pos, Tile::Box)))),
             '.' | '@' => None,
@@ -73,13 +73,13 @@ fn parse_input(input: &str, wide_boxes: bool) -> Result<(Grid, Vec<direction::Ca
 
 impl Grid {
     #[recursive]
-    fn push(&self, pos: Point<usize>, direction: direction::Cardinal) -> Option<Vec<Point<usize>>> {
+    fn push(&self, pos: Coord<usize>, direction: direction::Cardinal) -> Option<Vec<Coord<usize>>> {
         use direction::Cardinal as dir;
 
-        let mut moved_boxes = Vec::<Point<usize>>::new();
+        let mut moved_boxes = Vec::<Coord<usize>>::new();
         for offset in 1.. {
             let (dest, tile) = pos
-                .add_signed(Point::<isize>::from(direction.vector()) * offset)
+                .add_signed(Coord::<isize>::from(direction.vector()) * offset)
                 .map(|pos| (pos, self.tiles.get(&pos)))
                 .unwrap();
 
@@ -91,16 +91,12 @@ impl Grid {
                 (Some(Tile::Wall), _) => return None,
                 (Some(Tile::Box), _) | (Some(Tile::LeftBox | Tile::RightBox), dir::East | dir::West) => {},
                 (Some(Tile::LeftBox), dir::North | dir::South) => {
-                    match self.push(dest + Point::new(1, 0), direction) {
-                        None => return None,
-                        Some(moved) => moved_boxes.extend(moved)
-                    }
+                    let moved = self.push(dest + Coord::new(1, 0), direction)?;
+                    moved_boxes.extend(moved);
                 },
                 (Some(Tile::RightBox), dir::North | dir::South) => {
-                    match self.push(dest.add_signed(Point::new(-1, 0)).unwrap(), direction) {
-                        None => return None,
-                        Some(moved) => moved_boxes.extend(moved)
-                    }
+                    let moved = self.push(dest.add_signed(Coord::new(-1, 0)).unwrap(), direction)?;
+                    moved_boxes.extend(moved);
                 }
             }
         }
@@ -138,7 +134,7 @@ impl Grid {
     fn gps(&self) -> usize {
         self.tiles
             .iter()
-            .filter_map(|(Point { x, y }, tile)| match tile {
+            .filter_map(|(Coord { x, y }, tile)| match tile {
                 Tile::Box | Tile::LeftBox => Some(100 * y + x),
                 Tile::Wall | Tile::RightBox => None
             })
@@ -153,7 +149,7 @@ impl Display for Grid {
 
         for y in 0..height {
             for x in 0..width {
-                let pos = Point::new(x, y);
+                let pos = Coord::new(x, y);
                 let char = match self.tiles.get(&pos) {
                     Some(Tile::Wall) => '#',
                     Some(Tile::LeftBox) => '[',

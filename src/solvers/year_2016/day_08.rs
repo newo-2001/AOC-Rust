@@ -57,7 +57,7 @@ impl Instruction {
     }
 }
 
-fn rotate_slice<T>(slice: &mut [T], amount: usize) {
+const fn rotate_slice<T>(slice: &mut [T], amount: usize) {
     slice.rotate_right(amount % slice.len());
 }
 

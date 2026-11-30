@@ -1,8 +1,7 @@
-use std::{iter::{once, repeat}, collections::VecDeque};
+use std::collections::{VecDeque};
 
 use ahash::{HashMap, HashMapExt};
 use aoc_lib::{iteration::queue::{Queue, FoldState}, parsing::{parse_lines, ParseError, TextParser, TextParserResult}, string_enum};
-use yuki::iterators::{ExtraIter, SingleError};
 use crate::SolverResult;
 use anyhow::{Result, anyhow, Context, bail};
 use itertools::Itertools;
@@ -129,29 +128,28 @@ impl<'a> Network<'a> {
     }
 
     fn find_counters(&'a self, output: &'a str) -> Result<(String, HashMap<String, Option<u64>>)> {
-        match self.find_output(output).single() {
-            Ok((name, module)) => match &module.r#type {
-                ModuleType::Conjunction { incoming } => {
-                    let counters: HashMap<String, Option<u64>> = incoming.keys()
-                        .map(|&name| (name.to_owned(), None))
-                        .collect();
+        let (name, module) = self.find_output(output)
+            .exactly_one()
+            .map_err(|_| anyhow!("Module {output} does not have exactly one input"))?;
 
-                    Ok((name.to_owned(), counters))
-                },
-                _ => bail!("Module '{output}' is not a conjugation module")
+        match &module.r#type {
+            ModuleType::Conjunction { incoming } => {
+                let counters: HashMap<String, Option<u64>> = incoming.keys()
+                    .map(|&name| (name.to_owned(), None))
+                    .collect();
+
+                Ok((name.to_owned(), counters))
             },
-            Err(SingleError::None) => bail!("Module '{output}' has no inputs"),
-            Err(SingleError::More) => bail!("Module '{output}' has more than one input")
+            _ => bail!("Module '{output}' is not a conjugation module")
         }
     }
 }
 
 pub fn solve_part_1(input: &str) -> SolverResult {
     let mut network = Network::parse(input)?;
-    let (low, high) = repeat(())
-        .take(1000)
+    let (low, high) = std::iter::repeat_n((), 1000)
         .try_fold((0u64, 0u64), |counts, ()| {
-            let queue: VecDeque<Pulse> = once(Pulse {
+            let queue: VecDeque<Pulse> = std::iter::once(Pulse {
                 source: String::from("button"),
                 destination: String::from("broadcaster"),
                 state: false
@@ -177,7 +175,7 @@ pub fn solve_part_2(input: &str) -> SolverResult {
     let (conjugate, mut counters) = network.find_counters("rx")?;
 
     for iteration in 1u64.. {
-        let mut queue: VecDeque<Pulse> = once(Pulse {
+        let mut queue: VecDeque<Pulse> = std::iter::once(Pulse {
             source: String::from("button"),
             destination: String::from("broadcaster"),
             state: false
@@ -188,11 +186,10 @@ pub fn solve_part_2(input: &str) -> SolverResult {
                 queue.extend(module.pulse(&pulse)?);                
             }
 
-            if pulse.destination == conjugate && pulse.state {
-                if let Some(loop_size) = counters.get_mut(pulse.source.as_str()) {
+            if pulse.destination == conjugate && pulse.state
+                && let Some(loop_size) = counters.get_mut(pulse.source.as_str()) {
                     let _ = loop_size.insert(iteration);
                 }
-            }
         }
 
         if let Some(loop_sizes) = counters.values().copied().collect::<Option<Vec<_>>>() {

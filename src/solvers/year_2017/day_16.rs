@@ -63,7 +63,7 @@ pub fn solve_part_2(input: &str) -> SolverResult {
         if let Err(err) = cache.try_insert(order, dance_number) {
             let loop_size = dance_number - err.entry.get();
             dance_number = DANCES - ((DANCES - dance_number) % loop_size);
-        };
+        }
 
         perform_dance(&mut programs, &moves);
         dance_number += 1;

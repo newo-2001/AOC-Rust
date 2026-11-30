@@ -104,7 +104,7 @@ impl cpu::Instruction<Register, i64> for Instruction {
             Self::Receive(target) => {
                 return ControlFlow::Interrupt(Interrupt::Receive(*target))
             }
-        };
+        }
 
         ControlFlow::Continue
     }
@@ -166,7 +166,7 @@ impl<'a> Thread<'a> {
         }
     }
     
-    fn is_waiting(&self) -> bool { self.awaiting.is_some() && self.stdin.is_empty() }
+    const fn is_waiting(&self) -> bool { self.awaiting.is_some() && self.stdin.is_empty() }
 }
 
 pub fn solve_part_2(input: &str) -> SolverResult {

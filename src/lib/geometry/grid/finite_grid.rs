@@ -29,7 +29,7 @@ impl<T> GridLike for Grid<T> {
     }
 
     fn get_column(&self, column: usize) -> Option<Vec<&T>> {
-        if column >= self.dimensions.width() { return None };
+        if column >= self.dimensions.width() { return None }
 
         let column = self.tiles[column..]
             .iter()
@@ -57,7 +57,7 @@ impl<T> GridLikeMut for Grid<T> {
     }
 
     fn get_column_mut(&mut self, column: usize) -> Option<Vec<&mut T>> {
-        if column >= self.dimensions.width() { return None };
+        if column >= self.dimensions.width() { return None }
 
         let column = self.tiles[column..]
             .iter_mut()

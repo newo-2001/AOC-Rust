@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use anyhow::bail;
 use aoc_lib::{geometry::Point3D, parsing::{Parsable, angle_brackets, Map3, TextParserResult, lines, TextParser}};
-use yuki::{errors::{MultipleSolutions, NoInput}, iterators::{ExtraIter, SingleError}};
+use yuki::errors::{MultipleSolutions, NoInput};
 use crate::SolverResult;
 use nom::{sequence::{terminated, delimited, preceded}, character::complete::{i32, char}, Parser, bytes::complete::tag};
 use itertools::Itertools;
@@ -69,16 +69,17 @@ impl Particle {
 pub fn solve_part_1(input: &str) -> SolverResult {
     let particles = lines(Particle::parse).run(input)?;
 
-    let slowest = particles.into_iter()
+    let slowest = Itertools::at_most_one(particles
+        .into_iter()
         .enumerate()
         .min_set_by_key(|(_, particle)| *particle)
         .into_iter()
-        .single();
+    );
 
     match slowest {
-        Ok((index, _)) => Ok(Box::new(index)),
-        Err(SingleError::More) => bail!(MultipleSolutions),
-        Err(SingleError::None) => bail!(NoInput)
+        Ok(Some((index, _))) => Ok(Box::new(index)),
+        Ok(None) => bail!(NoInput),
+        Err(_) => bail!(MultipleSolutions)
     }
 }
 

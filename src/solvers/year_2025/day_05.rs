@@ -24,7 +24,7 @@ impl Parsable<'_> for Inventory {
             count(line_ending, 2),
             lines(u64)
         )
-        .map(|(fresh_ingredients, available_ingredients)| Inventory {
+        .map(|(fresh_ingredients, available_ingredients)| Self {
             fresh_ingredients,
             available_ingredients
         })
@@ -52,7 +52,7 @@ pub fn solve_part_2(input: &str) -> SolverResult {
 
     let num_fresh_ingredients: u64 = inventory.fresh_ingredients
         .into_iter()
-        .coalesce(|left, right| left.merge(right))
+        .coalesce(Range::merge)
         .map(Range::interval)
         .sum();
 

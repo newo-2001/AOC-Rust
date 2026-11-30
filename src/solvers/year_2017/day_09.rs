@@ -3,7 +3,7 @@ use crate::SolverResult;
 use nom::{character::complete::{anychar, char, none_of}, combinator::{map, value}, multi::{many0, separated_list0}, Parser};
 
 enum Group {
-    SubGroups(Vec<Group>),
+    SubGroups(Vec<Self>),
     Garbage(String)
 }
 

@@ -1,23 +1,23 @@
-use yuki::{iterators::{Enumerate2D, ExtraIter}, spatial::{direction::{self, Directions}, matrix::{Matrix, VariableRows}, Point}};
+use yuki::{iterators::{Enumerate2D, ExtraIter}, spatial::{Coord, DenseGrid, Directions, dense_grid::VariableRowsError, direction}};
 
 use crate::SolverResult;
 
-fn parse_grid(input: &str) -> Result<Matrix<char>, VariableRows> {
+fn parse_grid(input: &str) -> Result<DenseGrid<char>, VariableRowsError> {
     input
         .lines()
         .map(str::chars)
         .try_collecting()
 }
 
-fn is_word<D>(needle: &'static str, grid: &Matrix<char>, position: Point<usize>, direction: D) -> bool where
+fn is_word<D>(needle: &'static str, grid: &DenseGrid<char>, position: Coord<usize>, direction: D) -> bool where
     D: Directions + Copy
 {
     needle
         .chars()
         .enumerate()
         .all(|(offset, letter)| {
-            #[allow(clippy::cast_possible_truncation, clippy::cast_possible_wrap)]
-            let offset = Point::from(direction.vector()) * offset as isize;
+            #[expect(clippy::cast_possible_wrap)]
+            let offset = Coord::from(direction.vector()) * offset as isize;
 
             position
                 .add_signed(offset)

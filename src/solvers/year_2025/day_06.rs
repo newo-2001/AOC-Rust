@@ -22,9 +22,9 @@ struct Problem {
 
 impl Display for Operator {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", match self {
-            &Self::Add => '+',
-            &Self::Mul => '*'
+        write!(f, "{}", match *self {
+            Self::Add => '+',
+            Self::Mul => '*'
         })
     }
 }
@@ -33,7 +33,7 @@ impl Display for Problem {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let operator = format!(" {} ", self.operator);
         let problem = self.operands.iter().join(&operator);
-        write!(f, "{}", problem)
+        write!(f, "{problem}")
     }
 }
 
@@ -46,7 +46,7 @@ impl Parsable<'_> for Operator {
     }
 }
 
-fn parse_worksheet<'a>(input: &'a str) -> Result<(impl Iterator<Item = &'a str>, Vec<Operator>)> {
+fn parse_worksheet(input: &str) -> Result<(impl Iterator<Item = &str>, Vec<Operator>)> {
     let mut lines = input.lines().rev();
     let line = lines.next().ok_or(NoInput)?;
     let operators = separated_list0(space1, Operator::parse).run(line.trim())?;
@@ -123,7 +123,7 @@ pub fn solve_part_2(input: &str) -> SolverResult {
         .collect();
 
     let operands: Vec<Vec<u32>> = operands
-        .split(|operand| operand.is_empty())
+        .split(String::is_empty)
         .map(|operands| operands
             .iter()
             .map(|operand| operand.parse::<u32>())

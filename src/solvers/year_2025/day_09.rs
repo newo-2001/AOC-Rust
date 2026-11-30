@@ -1,24 +1,19 @@
-use std::{cmp::minmax, collections::BTreeSet};
+use std::{cmp::minmax, collections::VecDeque};
 
 use ahash::{HashSet, HashSetExt};
-use anyhow::{anyhow, Result};
+use anyhow::{Context, Result, anyhow};
 use itertools::{Either, Itertools};
-use yuki::{errors::NoInput, parsing::parse_lines, spatial::{Area, Point, direction}};
+use yuki::{errors::NoInput, parsing::parse_lines, spatial::{Coord, Rect, direction}};
 
 use crate::SolverResult;
 
-fn area(a: Point<i64>, b: Point<i64>) -> u64 {
-    let Point { x: width, y: height} = a.abs_diff(b) + Point::one();
-    width * height
-}
-
 pub fn solve_part_1(input: &str) -> SolverResult {
-    let tiles: Vec<Point<i64>> = parse_lines(input)?;
+    let tiles: Vec<Coord<i64>> = parse_lines(input)?;
 
     let max_size = tiles
         .into_iter()
         .tuple_combinations()
-        .map(|(a, b)| area(a, b))
+        .map(|(a, b)| Rect::new(a, b).surface_area::<u64>())
         .max()
         .ok_or(NoInput)?;
 
@@ -30,15 +25,15 @@ struct CompressionSpace<T> {
     cols: Vec<T>
 }
 
-impl<T> FromIterator<Point<T>> for CompressionSpace<T> where
+impl<T> FromIterator<Coord<T>> for CompressionSpace<T> where
     T: Ord
 {
     fn from_iter<I>(iter: I) -> Self where
-        I: IntoIterator<Item=Point<T>>
+        I: IntoIterator<Item=Coord<T>>
     {
         let (mut rows, mut cols): (Vec<T>, Vec<T>) = iter
             .into_iter()
-            .map(|Point { x, y }| (x, y))
+            .map(|Coord { x, y }| (x, y))
             .unzip();
 
         rows.sort_unstable();
@@ -54,21 +49,20 @@ impl<T> FromIterator<Point<T>> for CompressionSpace<T> where
 impl<T> CompressionSpace<T> where
     T: Ord
 {
-    fn compress(&self, point: Point<T>) -> Point<usize> {
+    fn compress(&self, point: Coord<T>) -> Coord<usize> {
         let convert = |row: &[T], needle: T| row
             .binary_search(&needle)
-            .map(|idx| idx * 2)
-            .unwrap_or_else(|idx| idx * 2 + 1);
+            .map_or_else(|idx| idx * 2 + 1, |idx| idx * 2);
 
-        Point {
+        Coord {
             x: convert(&self.rows, point.x),
             y: convert(&self.cols, point.y)
         }
     }
 }
 
-fn rasterize_polygon<I>(points: I) -> Result<HashSet<Point<usize>>> where
-    I: IntoIterator<Item=Point<usize>>,
+fn rasterize_polygon<I>(points: I) -> Result<HashSet<Coord<usize>>> where
+    I: IntoIterator<Item=Coord<usize>>,
     I::IntoIter: Clone + ExactSizeIterator
 {
     points
@@ -77,33 +71,29 @@ fn rasterize_polygon<I>(points: I) -> Result<HashSet<Point<usize>>> where
         .map(|(from, to)| {
             if from.x == to.x {
                 let [min_y, max_y] = minmax(from.y, to.y);
-                let edge = (min_y..=max_y).map(move |y| Point { x: from.x, y });
+                let edge = (min_y..=max_y).map(move |y| Coord { x: from.x, y });
                 Ok(Either::Left(edge))
             } else if from.y == to.y {
                 let [min_x, max_x] = minmax(from.x, to.x);
-                let edge = (min_x..=max_x).map(move |x| Point { x, y: from.y });
+                let edge = (min_x..=max_x).map(move |x| Coord { x, y: from.y });
                 Ok(Either::Right(edge))
             } else {
                 Err(anyhow!("Edge is not axis aligned"))
             }
         })
         .flatten_ok()
-        .collect::<Result<HashSet<Point<usize>>>>()
+        .collect::<Result<HashSet<Coord<usize>>>>()
 }
 
-fn fill_outside(polygon: &HashSet<Point<usize>>) -> HashSet<Point<usize>> {
-    let area = Area::bounding_area(polygon.iter().copied());
-    let perimeter = rect_edges(
-        area.position,
-        area.position + Point::from(area.dimensions) - Point::one()
-    );
-
-    let mut queue: BTreeSet<Point<usize>> = perimeter
+fn fill_outside(polygon: &HashSet<Coord<usize>>) -> Option<HashSet<Coord<usize>>> {
+    let rect = Rect::bounding_rect(polygon.iter().copied())?;
+    let mut queue: VecDeque<Coord<usize>> = rect
+        .iter_perimeter()
         .filter(|point| !polygon.contains(point))
         .collect();
 
     let mut outside = HashSet::new();
-    while let Some(point) = queue.pop_first() {
+    while let Some(point) = queue.pop_front() {
         outside.insert(point);
 
         point
@@ -111,25 +101,16 @@ fn fill_outside(polygon: &HashSet<Point<usize>>) -> HashSet<Point<usize>> {
             .filter(|&point|
                 !polygon.contains(&point) &&
                 !outside.contains(&point) &&
-                area.contains(point)
+                rect.contains(point)
             ) 
             .collect_into(&mut queue);
     }
 
-    outside
-}
-
-fn rect_edges(a: Point<usize>, b: Point<usize>) -> impl Iterator<Item=Point<usize>> {
-    let [min_x, max_x] = minmax(a.x, b.x);
-    let [min_y, max_y] = minmax(a.y, b.y);
-    let horizontal = (min_x..=max_x).flat_map(move |x| [ Point { x, y: a.y }, Point { x, y: b.y }]);
-    let vertical = (min_y..=max_y).flat_map(move |y| [ Point { x: a.x, y }, Point { x: b.x, y }]);
-
-    horizontal.chain(vertical)
+    Some(outside)
 }
 
 pub fn solve_part_2(input: &str) -> SolverResult {
-    let corners: Vec<Point<i64>> = parse_lines(input)?;
+    let corners: Vec<Coord<i64>> = parse_lines(input)?;
     let space: CompressionSpace<i64> = corners.iter().copied().collect();
 
     let compressed_corners = corners
@@ -137,15 +118,18 @@ pub fn solve_part_2(input: &str) -> SolverResult {
         .map(|&point| space.compress(point));
 
     let polygon = rasterize_polygon(compressed_corners)?;
-    let outside = fill_outside(&polygon);
+    let outside = fill_outside(&polygon).context(NoInput)?;
 
     let max_contained_rect = corners
         .into_iter()
         .tuple_combinations()
         .filter_map(|(a, b)| {
-            rect_edges(space.compress(a), space.compress(b))
+            let rect= Rect::new(space.compress(a), space.compress(b));
+            
+            rect
+                .iter_perimeter()
                 .all(|point| !outside.contains(&point))
-                .then(|| area(a, b))
+                .then(|| Rect::new(a, b).surface_area::<u64>())
         })
         .max()
         .ok_or(NoInput)?;

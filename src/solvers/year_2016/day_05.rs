@@ -56,7 +56,7 @@ impl<'a, T, F> PasswordIterator<'a, T, F>
     }
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let extractor = |hash: &str| hash.chars().nth(5);
 
@@ -67,7 +67,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::new(password))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     fn extractor(hash: &str) -> Option<(usize, char)> {
         let mut chars = hash.chars();

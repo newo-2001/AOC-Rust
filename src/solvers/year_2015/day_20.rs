@@ -1,9 +1,7 @@
-use std::{f32::consts::E, iter::repeat};
+use std::f32::consts::{E, EULER_GAMMA};
 
 use crate::SolverResult;
 use itertools::Itertools;
-
-const GAMMA: f32 = 0.577_215_7;
 
 fn prime_factors(mut n: usize, primes: &[usize]) -> Vec<usize> {
     let mut factors = Vec::new();
@@ -24,14 +22,14 @@ fn factors(n: usize, limit: usize) -> Vec<usize> {
 
 fn smallest_prime_factor(n: usize, primes: &[usize]) -> usize {
     *primes.iter()
-        .find(|&x| n % x == 0)
+        .find(|&x| n.is_multiple_of(*x))
         .unwrap_or_else(|| panic!("Failed to compute spf({n})"))
 }
 
 fn sieve_eratosthenes(n: usize) -> Vec<usize> {
-    let mut prime_table: Vec<bool> = repeat(true).take(n).collect();
+    let mut prime_table: Vec<bool> = std::iter::repeat_n(true, n).collect();
     
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
+    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss)]
     let root_n = f32::sqrt(n as f32) as usize;
     for i in 2..root_n {
         if !*prime_table.get(i).unwrap() { continue; }
@@ -52,12 +50,12 @@ fn sieve_eratosthenes(n: usize) -> Vec<usize> {
 fn lower_bound_sum_of_divisors(sum: usize) -> usize {
     // Robin's theorem
     fn sum_upper_bound(sum: usize) -> usize {
-        #[allow(clippy::cast_precision_loss)]
+        #[expect(clippy::cast_precision_loss)]
         let bound = sum as f32;
         let lnln = bound.ln().ln();
 
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let result = (f32::powf(E, GAMMA) * bound).mul_add(lnln, 0.6483 * bound / lnln) as usize;
+        #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let result = (f32::powf(E, EULER_GAMMA) * bound).mul_add(lnln, 0.6483 * bound / lnln) as usize;
         
         result
     }

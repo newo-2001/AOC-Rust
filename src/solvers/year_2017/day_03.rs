@@ -34,7 +34,7 @@ impl Iterator for SpiralIterator {
 
         let root = f64::sqrt(f64::from(self.index - 1));
         
-        #[allow(clippy::cast_possible_truncation)]
+        #[expect(clippy::cast_possible_truncation)]
         let is_odd_square = root % 1.0 == 0.0 && (root as i32).is_odd();
         
         if (self.facing == self.start_facing && is_odd_square) ||

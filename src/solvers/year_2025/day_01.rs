@@ -16,19 +16,19 @@ struct Rotation {
 }
 
 impl Parsable<'_> for Direction {
-    fn parse(input: &str) -> ParsingResult<'_, Direction> {
+    fn parse(input: &str) -> ParsingResult<'_, Self> {
         Parser::or(
-            value(Direction::Left, char('L')),
-            value(Direction::Right, char('R'))
+            value(Self::Left, char('L')),
+            value(Self::Right, char('R'))
         ).parse(input)
     }
 }
 
 impl Parsable<'_> for Rotation {
-    fn parse(input: &str) -> ParsingResult<'_, Rotation> {
+    fn parse(input: &str) -> ParsingResult<'_, Self> {
         Parser::map(
             (Direction::parse, u32),
-            |(direction, amount)| Rotation { direction, amount }
+            |(direction, amount)| Self { direction, amount }
         ).parse(input)
     }
 }
@@ -36,6 +36,7 @@ impl Parsable<'_> for Rotation {
 const DIAL_LIMIT: u32 = 100;
 
 fn rotate_dial(dial: &mut u32, rotation: Rotation) -> u32 {
+    #[expect(clippy::cast_possible_wrap)]
     let offset: i32 = match rotation.direction {
         Direction::Left => -(rotation.amount as i32),
         Direction::Right => rotation.amount as i32

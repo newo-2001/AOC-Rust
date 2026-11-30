@@ -243,6 +243,6 @@ mod tests {
     fn test_cmp() {
         assert!(range!(1..2) > range!(0..5));
         assert!(range!(1..3) > range!(1..2));
-        assert!(range!(1..2).cmp(&range!(1..2)) == Ordering::Equal)
+        assert_eq!(range!(1..2).cmp(&range!(1..2)), Ordering::Equal);
     }
 }

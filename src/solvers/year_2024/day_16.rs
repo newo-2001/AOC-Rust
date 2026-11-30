@@ -2,22 +2,23 @@ use std::{hash::Hash, iter::once};
 
 use crate::SolverResult;
 use ahash::{HashMap, HashMapExt, HashSet, HashSetExt};
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
+use itertools::Itertools;
 use priority_queue::PriorityQueue;
-use yuki::{errors::NoSolution, iterators::{Enumerate2D, ExtraIter, SingleError}, spatial::{direction::{self, Directions}, Point}};
+use yuki::{errors::NoSolution, iterators::Enumerate2D, spatial::{direction, Directions, Coord}};
 
 #[derive(Debug)]
 struct Grid {
-    start: Point<usize>,
-    end: Point<usize>,
-    tiles: HashSet<Point<usize>>
+    start: Coord<usize>,
+    end: Coord<usize>,
+    tiles: HashSet<Coord<usize>>
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct State {
-    position: Point<usize>,
+    position: Coord<usize>,
     direction: direction::Cardinal,
-    path: Vec<Point<usize>>
+    path: Vec<Coord<usize>>
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +39,7 @@ impl PartialOrd for Score {
 impl Grid {
     fn parse(input: &str) -> Result<Self> {
         let chars = input.lines().map(str::chars);
-        let tiles: HashSet<Point<usize>> = chars
+        let tiles: HashSet<Coord<usize>> = chars
             .clone()
             .enumerate2d()
             .filter_map(|(pos, char)| match char {
@@ -52,27 +53,21 @@ impl Grid {
             .clone()
             .enumerate2d()
             .filter(|(_, char)| *char == 'S')
-            .single()
-            .map_err(|err| match err {
-                SingleError::More => anyhow!("More than one starting point in input"),
-                SingleError::None => anyhow!("No starting point in input")
-            })?;
+            .exactly_one()
+            .map_err(|_| anyhow!("Not exactly one starting point in input"))?;
 
         let (end, _) = chars
             .enumerate2d()
             .filter(|(_, char)| *char == 'E')
-            .single()
-            .map_err(|err| match err {
-                SingleError::More => anyhow!("More than one end point in input"),
-                SingleError::None => anyhow!("No end point in input")
-            })?;
+            .exactly_one()
+            .map_err(|_| anyhow!("Not exactly one end point"))?;
 
         Ok(Self { start, end, tiles })
     }
 
     fn lowest_score(&self) -> Result<(u32, usize), NoSolution> {
-        let mut seen = HashMap::<(Point<usize>, direction::Cardinal), Score>::new();
-        let mut winning_path = HashSet::<Point<usize>>::new();
+        let mut seen = HashMap::<(Coord<usize>, direction::Cardinal), Score>::new();
+        let mut winning_path = HashSet::<Coord<usize>>::new();
         let mut minimal_score: Option<u32> = None;
 
         let mut queue: PriorityQueue<State, Score> = once((

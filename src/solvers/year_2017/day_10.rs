@@ -16,7 +16,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::new(hash))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let hash = knot_hash::hash(input);
     Ok(Box::new(hash))

@@ -7,7 +7,7 @@ pub struct GrowableRingBuffer<T> {
 
 impl<T> GrowableRingBuffer<T> {
     #[must_use]
-    pub fn wrap_index(&self, index: usize) -> usize {
+    pub const fn wrap_index(&self, index: usize) -> usize {
         index % self.len()
     }
 
@@ -39,10 +39,10 @@ impl<T> GrowableRingBuffer<T> {
     pub fn iter(&self) -> std::collections::vec_deque::Iter<'_, T> { self.buffer.iter() }
 
     #[must_use]
-    pub fn len(&self) -> usize { self.buffer.len() }
+    pub const fn len(&self) -> usize { self.buffer.len() }
 
     #[must_use]
-    pub fn is_empty(&self) -> bool { self.buffer.is_empty() }
+    pub const fn is_empty(&self) -> bool { self.buffer.is_empty() }
 }
 
 impl<T> IntoIterator for GrowableRingBuffer<T> {

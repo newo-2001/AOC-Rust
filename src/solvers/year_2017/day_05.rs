@@ -7,14 +7,13 @@ fn iterations(jumps: &mut[isize], mutator: impl Fn(isize) -> isize) -> usize {
     let mut index = 0;
 
     loop {
-        if let Some(instruction) = jumps.get_mut(ip) {
-            if let Some(updated_ip) = ip.checked_add_signed(*instruction) {
+        if let Some(instruction) = jumps.get_mut(ip)
+            && let Some(updated_ip) = ip.checked_add_signed(*instruction) {
                 *instruction += (mutator)(*instruction);
                 index += 1;
                 ip = updated_ip;
                 continue;
             }
-        }
 
         break index;
     }

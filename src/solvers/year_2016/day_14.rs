@@ -65,7 +65,7 @@ fn hash(key: String) -> String {
     md5::compute(key).encode_hex()
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_1(input: &str) -> SolverResult {
     let key_index = KeyIterator::new(input, hash)
         .nth(63).unwrap();
@@ -73,7 +73,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::new(key_index))
 }
 
-#[allow(clippy::unnecessary_wraps)]
+#[expect(clippy::unnecessary_wraps)]
 pub fn solve_part_2(input: &str) -> SolverResult {
     let generator = |seed| repeat_apply(2017, seed, hash);
     let key_index = KeyIterator::new(input, generator)

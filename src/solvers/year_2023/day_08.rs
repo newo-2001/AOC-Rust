@@ -58,9 +58,9 @@ fn distance_until<'a, I>(
         .into_iter()
         .cycle()
         .try_fold_while((0usize, start), |(distance, node), direction| {
-            #[allow(clippy::option_if_let_else)]
+            #[expect(clippy::option_if_let_else)]
             match map.get(node) {
-                None => TryFoldWhile::Err(anyhow!("Attempted to visit undefined node: {}", node)),
+                None => TryFoldWhile::Err(anyhow!("Attempted to visit undefined node: {node}")),
                 Some(edges) => {
                     let node = edges.get(*direction);
                     let next = (distance + 1, node);

@@ -118,7 +118,7 @@ impl<'a> Rule<'a> {
         }
     }
 
-    fn match_area(&self, area: Area) -> (Area, Option<Area>) {
+    const fn match_area(&self, area: Area) -> (Area, Option<Area>) {
         match self.condition {
             Condition::Always => (area, None),
             Condition::Greater(dimension, partition_point) => {
@@ -217,7 +217,7 @@ struct Area {
 }
 
 impl Area {
-    fn get_dimension_mut(&mut self, category: Category) -> &mut Range<u16> {
+    const fn get_dimension_mut(&mut self, category: Category) -> &mut Range<u16> {
         match category {
             Category::ExtremelyCool => &mut self.x,
             Category::Musical => &mut self.m,
@@ -233,7 +233,7 @@ impl Area {
             .product()
     }
 
-    fn partition(mut self, dimension: Category, partition_point: u16) -> (Self, Self) {
+    const fn partition(mut self, dimension: Category, partition_point: u16) -> (Self, Self) {
         let mut left = self;
         let range = left.get_dimension_mut(dimension);
         range.end = partition_point;

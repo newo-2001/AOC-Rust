@@ -1,41 +1,55 @@
-use std::{collections::BTreeSet, iter::once};
+use std::{cmp::Ordering, collections::BTreeSet, iter::once};
 
 use ahash::{HashMap, HashMapExt, HashSet, HashSetExt};
 use anyhow::{Result, Context};
-use yuki::{iterators::Enumerate2D, spatial::Point};
+use yuki::{iterators::Enumerate2D, spatial::Coord};
 
 use crate::SolverResult;
 
-fn parse_splitters(input: &str) -> BTreeSet<Point<i32>> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct OrdCoord(yuki::spatial::Coord<i32>);
+
+impl Ord for OrdCoord {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0.cmp_reading_order(&other.0)
+    }
+}
+
+impl PartialOrd for OrdCoord {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+fn parse_splitters(input: &str) -> BTreeSet<OrdCoord> {
     input
         .lines()
         .map(|line| line.chars())
         .enumerate2d()
-        .filter_map(|(pos, c)|
-            (c == '^').then(|| pos.cast::<i32>().unwrap())
-        )
+        .filter(|&(_, c)| c == '^')
+        .map(|(pos, _)| OrdCoord(pos.try_cast::<i32>().unwrap()))
         .collect()
 }
 
-fn find_start(input: &str) -> Result<Point<i32>> {
+fn find_start(input: &str) -> Result<OrdCoord> {
     input
         .lines()
         .map(|line| line.chars())
         .enumerate2d()
         .find_map(|(pos, c)|
-            (c == 'S').then(|| pos.cast::<i32>().unwrap())
+           (c == 'S').then(|| OrdCoord(pos.try_cast::<i32>().unwrap()))
         )
         .context("Input does not contain a starting position")
 }
 
-fn split_beam(pos: Point<i32>) -> [Point<i32>; 2]{
-    [ Point::new(-1, 0), Point::new(1, 0) ]
-        .map(move |offset| pos + offset)
+fn split_beam(pos: OrdCoord) -> [OrdCoord; 2]{
+    [ Coord::new(-1, 0), Coord::new(1, 0) ]
+        .map(move |offset| OrdCoord(pos.0 + offset))
 }
 
-fn count_splits(splitters: &BTreeSet<Point<i32>>, start: Point<i32>) -> u32 {
-    let mut beams: BTreeSet<Point<i32>> = once(start).collect();
-    let mut seen = HashSet::<Point<i32>>::new();
+fn count_splits(splitters: &BTreeSet<OrdCoord>, start: OrdCoord) -> u32 {
+    let mut beams: BTreeSet<OrdCoord> = once(start).collect();
+    let mut seen = HashSet::<OrdCoord>::new();
     let mut num_splits: u32 = 0;
 
     let Some(&last_splitter) = splitters.last() else { return num_splits; };
@@ -51,7 +65,7 @@ fn count_splits(splitters: &BTreeSet<Point<i32>>, start: Point<i32>) -> u32 {
                 break;
             }
 
-            beam.y += 1;
+            beam.0.y += 1;
         }
     }
 
@@ -66,9 +80,9 @@ pub fn solve_part_1(input: &str) -> SolverResult {
     Ok(Box::new(splits))
 }
 
-fn count_timelines(splitters: &BTreeSet<Point<i32>>, start: Point<i32>) -> u64 {
-    let mut beams: Vec<Point<i32>> = once(start).collect();
-    let mut cache = HashMap::<Point<i32>, u64>::new();
+fn count_timelines(splitters: &BTreeSet<OrdCoord>, start: OrdCoord) -> u64 {
+    let mut beams: Vec<OrdCoord> = once(start).collect();
+    let mut cache = HashMap::<OrdCoord, u64>::new();
 
     let Some(&last_splitter) = splitters.last() else { return 1; };
 
@@ -93,12 +107,12 @@ fn count_timelines(splitters: &BTreeSet<Point<i32>>, start: Point<i32>) -> u64 {
                     None => {
                         beams.extend(once(origin).chain(splits));
                     }
-                };
+                }
 
                 break;
             }
 
-            beam.y += 1;
+            beam.0.y += 1;
         }
     }
 

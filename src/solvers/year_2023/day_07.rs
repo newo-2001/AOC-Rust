@@ -110,7 +110,7 @@ impl Hand {
         match dirty_counts.last_mut() {
             Some(highest) => *highest += jokers,
             None => return HandKind::FiveOfAKind
-        };
+        }
 
         min(
             HandKind::from_counts(&dirty_counts),

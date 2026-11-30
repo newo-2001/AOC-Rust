@@ -54,7 +54,7 @@ impl Entity {
             match (self.alive(), other.alive()) {
                 (_, false) => return BattleResult::Victory,
                 (false, true) => return BattleResult::Defeat,
-                (true, true) => continue
+                (true, true) => {}
             }
         }
     }
