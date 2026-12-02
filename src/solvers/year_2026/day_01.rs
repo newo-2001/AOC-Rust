@@ -6,20 +6,30 @@ use anyhow::Context;
 use itertools::Itertools;
 use yuki::tuples::fst;
 
-fn parse_ids(input: &str) -> Result<Box<[u32]>, ParseIntError> {
+fn parse_ids(input: &str) -> impl Iterator<Item=Result<u32, ParseIntError>> {
     input
         .lines()
         .map(str::parse::<u32>)
-        .try_collect()
 }
 
-fn sorted_counts(ids: impl IntoIterator<Item=u32>) -> impl DoubleEndedIterator<Item=u32> {
-    ids
+// We are only interested in a summary of the data
+// Dont allocate memory for all the elements
+fn ids_sorted_by_count<E>(
+    ids: impl IntoIterator<Item=Result<u32, E>>
+) -> Result<impl DoubleEndedIterator<Item=u32>, E> {
+    let hasher = ahash::RandomState::default();
+    let counts = ids
         .into_iter()
-        .counts()
+        .process_results(|ids|
+            ids.counts_with_hasher(hasher)
+        )?;
+
+    let sorted_ids = counts
         .into_iter()
         .sorted_by_key(|&(_, counts)| counts)
-        .map(fst)
+        .map(fst);
+
+    Ok(sorted_ids)
 }
 
 fn compute_result(ids: impl Iterator<Item=u32>) -> anyhow::Result<u32> {
@@ -30,17 +40,17 @@ fn compute_result(ids: impl Iterator<Item=u32>) -> anyhow::Result<u32> {
 }
 
 pub fn solve_part_1(input: &str) -> SolverResult {
-    let ids = parse_ids(input)?;
-    let counts_by_id = sorted_counts(ids).rev();
-    let result = compute_result(counts_by_id)?;
+    let ids = parse_ids(input);
+    let sorted_ids = ids_sorted_by_count(ids)?.rev();
+    let result = compute_result(sorted_ids)?;
 
     Ok(Box::new(result))
 }
 
 pub fn solve_part_2(input: &str) -> SolverResult {
-    let ids = parse_ids(input)?;
-    let counts_by_id = sorted_counts(ids);
-    let result = compute_result(counts_by_id)?;
+    let ids = parse_ids(input);
+    let sorted_ids = ids_sorted_by_count(ids)?;
+    let result = compute_result(sorted_ids)?;
 
     Ok(Box::new(result))
 }
