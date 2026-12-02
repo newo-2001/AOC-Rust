@@ -171,7 +171,7 @@ fn main() {
         solver!(2025, "09"),
 
         solver!(2026, "01"),
-        solver!(2026, "02", 1)
+        solver!(2026, "02")
     ].into_iter()
         .flatten()
         .collect();
