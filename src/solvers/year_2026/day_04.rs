@@ -1,8 +1,6 @@
-use std::collections::VecDeque;
-
 use itertools::Itertools;
 
-use super::colors::{Color, InvalidColor, COLORS};
+use super::colors::{Color, InvalidColor};
 use crate::SolverResult;
 
 fn parse_color(char: u8) -> Result<Option<Color>, InvalidColor> {
@@ -21,50 +19,21 @@ fn parse_bar_code(input: impl IntoIterator<Item=u8>) -> Result<BarCode, InvalidC
         .collect()
 }
 
-struct State<'a> {
-    instructions: Vec<Color>,
-    bar_code: &'a [Option<Color>]
+fn has_period(bar_code: &[Option<Color>], period: usize) -> bool {
+    // We check every offset in the period separately for equality
+    (0..period).all(|index| bar_code
+        .iter()
+        .skip(index)
+        .step_by(period)
+        .flatten()
+        .all_equal()
+    )
 }
 
-fn min_instructions_for_bar_code(bar_code: &[Option<Color>]) -> Vec<Color> {
-    let initial_state = State {
-        instructions: Vec::new(),
-        bar_code
-    };
-
-    let mut queue: VecDeque<State> = std::iter::once(initial_state).collect();
-
-    while let Some(State { mut instructions, mut bar_code }) = queue.pop_front() {
-        if !instructions.is_empty() {
-            let prefix = instructions.iter().cycle();
-            let matches_pattern = bar_code
-                .iter()
-                .zip(prefix)
-                .all(|(bar, &inst)| bar.is_none_or(|c| c == inst));
-
-            if matches_pattern {
-                return instructions;
-            }
-        }
-
-        let head = bar_code.split_off_first().copied();
-        match head {
-            None => return instructions,
-            Some(Some(color)) => {
-                instructions.push(color);
-                queue.push_back(State { instructions, bar_code });
-            },
-            Some(None) => {
-                for color in COLORS {
-                        let mut new_instructions = instructions.clone();
-                        new_instructions.push(color);
-                    queue.push_back(State { instructions: new_instructions, bar_code });
-                }
-            }
-        }
-    }
-
-    unreachable!()
+fn min_instruction_len_for_bar_code(bar_code: &[Option<Color>]) -> usize {
+    (1..=bar_code.len())
+        .find(|&period| has_period(bar_code, period))
+        .expect("The full barcode length is always a valid period")
 }
 
 pub fn solve_part_1(input: &str) -> SolverResult {
@@ -74,9 +43,20 @@ pub fn solve_part_1(input: &str) -> SolverResult {
         .map(parse_bar_code);
 
     let result: usize = bar_codes.process_results(|bar_codes| bar_codes
-        .map(|bar_code| min_instructions_for_bar_code(&bar_code).len())
+        .map(|bar_code| min_instruction_len_for_bar_code(&bar_code))
         .sum()
     )?;
 
+    Ok(Box::new(result))
+}
+
+pub fn solve_part_2(input: &str) -> SolverResult {
+    let bytes = input
+        .bytes()
+        .filter(|&byte| byte != b'\n');
+
+    let bar_code = parse_bar_code(bytes)?;
+
+    let result = min_instruction_len_for_bar_code(&bar_code);
     Ok(Box::new(result))
 }
