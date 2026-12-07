@@ -1,52 +1,17 @@
 use itertools::Itertools;
-use thiserror::Error;
 use yuki::errors::NoInput;
 
+use super::colors::{COLORS, Color, InvalidColor};
 use crate::SolverResult;
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-enum Color {
-    Red    = 0,
-    Orange = 5,
-    Yellow = 4,
-    Green  = 3,
-    Blue   = 2,
-    Violet = 1
-}
-
-#[derive(Debug, Error)]
-#[error("Invalid color: {}", char::from(*.0))]
-struct ColorError(u8);
-
-impl TryFrom<u8> for Color {
-    type Error = ColorError;
-
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
-        Ok(match value {
-            b'r' => Self::Red,
-            b'o' => Self::Orange,
-            b'y' => Self::Yellow,
-            b'g' => Self::Green,
-            b'b' => Self::Blue,
-            b'v' => Self::Violet,
-            value => return Err(ColorError(value))
-        })
-    }
-}
-
-const SEQUENCE: [Color; 6] = [
-    Color::Red, Color::Orange, Color::Yellow,
-    Color::Green, Color::Blue, Color::Violet
-];
-
-fn parse_colors(input: &str) -> impl ExactSizeIterator<Item=Result<Color, ColorError>>{
+fn parse_colors(input: &str) -> impl ExactSizeIterator<Item=Result<Color, InvalidColor>> {
     input
         .bytes()
         .map(Color::try_from)
 }
 
 pub fn solve_part_1(input: &str) -> SolverResult {
-    let mut sequence = SEQUENCE
+    let mut sequence = COLORS
         .iter()
         .cycle()
         // Skip the first element, as the robot effectively starts on the second element
@@ -57,7 +22,7 @@ pub fn solve_part_1(input: &str) -> SolverResult {
         .by_ref()
         .take_while_inclusive(|&&value| value != color)
         .count()
-    ).sum::<Result<usize, ColorError>>()?;
+    ).sum::<Result<usize, InvalidColor>>()?;
 
     Ok(Box::new(distance))
 }
@@ -84,7 +49,7 @@ pub fn solve_part_2(input: &str) -> SolverResult {
             .max_by(Color::cmp)
             .ok_or(NoInput)?;
 
-        let max_distance = count * SEQUENCE.len();
+        let max_distance = count * COLORS.len();
         let lost_distance = max_color as usize;
         Ok::<usize, NoInput>(max_distance - lost_distance)
     })??;    
