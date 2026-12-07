@@ -1,3 +1,4 @@
+use ahash::HashSet;
 use itertools::Itertools;
 use nom::{Parser, branch::alt, bytes::complete::tag, character::complete::{char, u16}, combinator::{map, value}, multi::separated_list0, sequence::{preceded, separated_pair}};
 use yuki::parsing::{Parsable, ParserExt, ParsingError, ParsingResult, combinators::square_brackets};
@@ -100,6 +101,34 @@ pub fn solve_part_1(input: &str) -> SolverResult {
         )
         .chain(std::iter::once(0))
         .unique()
+        .map(u32::from)
+        .sum();
+
+    Ok(Box::new(result))
+}
+
+fn possible_numbers_with_instructions(instructions: &[Instruction]) -> impl IntoIterator<Item=u16> {
+    let mut seen: HashSet<u16> = std::iter::once(0).collect();
+    let mut todo = vec![0u16];
+
+    while let Some(num) = todo.pop() {
+        for instruction in instructions {
+            let num = instruction.apply(num);
+
+            if seen.insert(num) {
+                todo.push(num);
+            }
+        }
+    }
+
+    seen
+}
+
+pub fn solve_part_2(input: &str) -> SolverResult {
+    let instructions = parse_instructions(input)?;
+    let numbers = possible_numbers_with_instructions(&instructions);
+    let result: u32 = numbers
+        .into_iter()
         .map(u32::from)
         .sum();
 
