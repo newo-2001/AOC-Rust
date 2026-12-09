@@ -1,133 +1,67 @@
-use std::collections::hash_map::Entry;
-
-use ahash::{HashMap, HashSet, HashSetExt};
-use anyhow::Context;
+use anyhow::{anyhow, Context, Result};
 use itertools::Itertools;
-use nom::{character::{complete::char, complete::usize}, combinator::map, multi::separated_list0, sequence::separated_pair};
-use thiserror::Error;
+use nom::{character::{complete::char, complete::u32}, multi::separated_list0, sequence::separated_pair};
+use petgraph::{graphmap::UnGraphMap, visit::{VisitMap, Visitable}};
 use yuki::parsing::{ParserExt, ParsingError, combinators::lines};
 
 use crate::SolverResult;
 
-type Graph = HashMap<usize, HashSet<usize>>;
+type Graph = UnGraphMap<u32, ()>;
 
 fn parse_graph(input: &str) -> Result<Graph, ParsingError> {
-    let edge_list = map(
-        separated_list0(char(','), usize),
-        HashSet::from_iter
-    );
+    let edge_list = separated_list0(char(','), u32);
 
-    let mut graph = map(
-        lines(
-            separated_pair(usize, char('-'), edge_list)
-        ),
-        HashMap::from_iter
+    let edges = lines(
+        separated_pair(u32, char('-'), edge_list)
     ).run(input)?;
 
-    // We need to connect the other direction of the edges to make it non-directional
-    let reverse_edges = graph
-        .iter()
-        .flat_map(|(&to, edges)| edges
-            .iter()
-            .map(move |&from| (from, to))
-        )
-        .into_grouping_map_with_hasher(ahash::RandomState::default())
-        .collect::<HashSet<usize>>();
+    let edges = edges
+        .into_iter()
+        .flat_map(|(from, edges)| edges
+            .into_iter()
+            .map(move |to| (from, to))
+        );
 
-    for (from, edges) in reverse_edges {
-        match graph.entry(from) {
-            Entry::Vacant(entry) => { entry.insert(edges); },
-            Entry::Occupied(mut entry) => { entry.get_mut().extend(edges); }
-        }
+    Ok(Graph::from_edges(edges))
+}
+
+fn walk_diagonal(graph: &Graph, start: u32, steps: usize) -> Result<u32> {
+    let mut visited = graph.visit_map();
+    let mut pos = start;
+
+    for _ in 0..steps {
+        let neighbours = graph.neighbors(pos);
+        visited.visit(pos);
+
+        let (a, b) = neighbours
+            .filter(|neighbour| !visited.is_visited(neighbour))
+            .collect_tuple()
+            .context("Diagonal walk encountered node without exactly 2 unvisited neighbours")?;
+
+        visited.visit(a);
+        visited.visit(b);
+
+        pos = graph
+            .neighbors(a)
+            .filter(|node| graph.neighbors(b).contains(node))
+            .filter(|node| !visited.is_visited(node))
+            .exactly_one()
+            .map_err(|err| anyhow!("Diagonal walk encountered two nodes that did not share exactly one unvisited neighbour, got: {}", err.count()))?;
     }
-
-    Ok(graph)
-}
-
-fn walk_diagonal(graph: &Graph, start: usize) -> DiagonalIterator<'_> {
-    DiagonalIterator { graph, seen: HashSet::new(), pos: start }
-}
-
-struct DiagonalIterator<'a> {
-    graph: &'a Graph,
-    seen: HashSet<usize>,
-    pos: usize
-}
-
-#[derive(Debug, Error)]
-enum DiagonalError {
-    #[error("Attempted to walk from non-existent node: {0}")]
-    InvalidNode(usize),
-    #[error("Node: {from} defines an edge to non-existent node: {to}")]
-    InvalidEdge {
-        from: usize,
-        to: usize
-    },
-    #[error("The provided graph is not square, nodes: {} and {} share {common_edge_count} unvisited edges, expected: 1", nodes.0, nodes.1)]
-    SharedEdgesMismatch {
-        nodes: (usize, usize),
-        common_edge_count: usize
-    }
-}
-
-impl Iterator for DiagonalIterator<'_> {
-    type Item = Result<usize, DiagonalError>;
-
-    // This is turbo-scuffed
-    fn next(&mut self) -> Option<Self::Item> {
-        self.seen.insert(self.pos);
-
-        let Some(edges) = self.graph.get(&self.pos) else {
-            return Some(Err(DiagonalError::InvalidNode(self.pos)))
-        };
-
-        let new_edges = edges.difference(&self.seen);
-
-        // If this fails we have reached the end of the diagonal
-        let (&a, &b) = new_edges.collect_tuple()?;
-        self.seen.extend([a, b]);
-        
-        let Some(a_edges) = self.graph.get(&a) else {
-            return Some(Err(DiagonalError::InvalidEdge { from: self.pos, to: a }))
-        };
-
-        let Some(b_edges) = self.graph.get(&b) else {
-            return Some(Err(DiagonalError::InvalidEdge { from: self.pos, to: b }))
-        };
-
-        let common_edge = a_edges
-            .intersection(b_edges)
-            .filter(|&node| !self.seen.contains(node))
-            .exactly_one();
-
-        self.pos = match common_edge {
-            Ok(common_edge) => *common_edge,
-            Err(err) => {
-                return Some(Err(DiagonalError::SharedEdgesMismatch {
-                    nodes: (a, b),
-                    common_edge_count: err.count()
-                }));
-            }
-        };
-
-        Some(Ok(self.pos))
-    }
+    
+    Ok(pos)
 }
 
 pub fn solve_part_1(input: &str) -> SolverResult {
     let graph = parse_graph(input)?;
-
-    let diagonal_length = graph.len().isqrt();
+    let diagonal_length = graph.node_count().isqrt();
 
     let corner = graph
-        .iter()
-        .find_map(|(&node, edges)| {
-            (edges.len() == 2).then_some(node)
-        }).context("Graph should have at least one corner")?;
+        .nodes()
+        .find(|&node| graph.edges(node).count() == 2)
+        .context("Graph did not have a node with exactly 2 edges")?;
 
-    let center = walk_diagonal(&graph, corner)
-        .nth(diagonal_length / 2 - 1)
-        .context("Unexpected end of diagonal")??;
+    let center = walk_diagonal(&graph, corner, diagonal_length / 2)?;
 
     Ok(Box::new(center))
 }
